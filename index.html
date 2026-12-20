@@ -82,7 +82,7 @@
   const mctx = mini.getContext("2d");
   const $ = id => document.getElementById(id);
 
-  let W = 0, H = 0, dpr = 1;
+  let W, H, dpr;
   const player = { x: 0, z: 0, angle: 0, speed: 0, health: 100, energy: 85, level: 1, xp: 0 };
   const keys = new Set();
   let touchMove = { x: 0, y: 0 };
@@ -114,55 +114,67 @@
 
   function makeWorld() {
     const r = rand(1942);
-    trees = []; stones = []; grass = []; bushes = [];
+    trees = [];
+    stones = [];
+    grass = [];
+    bushes = [];
 
-    // Деревья стоят в постоянных мировых координатах.
     for (let i = 0; i < 260; i++) {
       const z = 5 + r() * 110;
       const side = r() < .5 ? -1 : 1;
-      const x = side * (4.8 + r() * (7 + z * .16));
       trees.push({
-        x, z, size: .7 + r() * 1.35,
-        tone: r(), kind: r() > .35 ? "pine" : "broadleaf"
+        x: side * (5 + r() * (7 + z * .16)),
+        z,
+        size: .7 + r() * 1.35,
+        tone: r(),
+        kind: r() > .35 ? "pine" : "broadleaf"
       });
     }
 
-    for (let i = 0; i < 560; i++) {
-      const z = 2 + r() * 85;
-      stones.push({ x: (r() - .5) * 13, z, size: .05 + r() * .28, tone: r() });
+    // Дорога теперь состоит из мировых сегментов, а не неподвижного фона.
+    for (let z = -30; z < 260; z += 5) {
+      stones.push({ x: (r() - .5) * 4.5, z, size: .05 + r() * .22, tone: r() });
+      for (let j = 0; j < 5; j++) {
+        grass.push({
+          x: (r() < .5 ? -1 : 1) * (2.5 + r() * 8),
+          z: z + r() * 5,
+          size: .4 + r() * 1.2,
+          tone: r()
+        });
+      }
     }
 
-    for (let i = 0; i < 1400; i++) {
-      grass.push({ x: (r() - .5) * 24, z: 1 + r() * 90, size: .4 + r() * 1.3, tone: r() });
-    }
-
-    for (let i = 0; i < 100; i++) {
-      const z = 4 + r() * 80;
+    for (let i = 0; i < 110; i++) {
+      const z = 4 + r() * 90;
       const side = r() < .5 ? -1 : 1;
       bushes.push({
         x: side * (3.4 + r() * (4 + z * .13)),
-        z, size: .45 + r() * .8, tone: r()
+        z,
+        size: .45 + r() * .8,
+        tone: r()
       });
     }
   }
 
   function resize() {
     dpr = Math.min(devicePixelRatio || 1, 2);
-    W = innerWidth; H = innerHeight;
-    canvas.width = W * dpr; canvas.height = H * dpr;
-    canvas.style.width = W + "px"; canvas.style.height = H + "px";
+    W = innerWidth;
+    H = innerHeight;
+    canvas.width = W * dpr;
+    canvas.height = H * dpr;
+    canvas.style.width = W + "px";
+    canvas.style.height = H + "px";
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     makeWorld();
   }
 
-  // Камера едет за игроком по оси дороги; боковой ввод не двигает дорогу.
+  // Камера следует за игроком; все объекты, включая дорогу, находятся в мировых координатах.
   function project(x, z, y = 0) {
     const dx = x - player.x;
     const dz = z - player.z;
-    const c = Math.cos(player.angle), s = Math.sin(player.angle);
+    const c = Math.cos(player.angle);
+    const s = Math.sin(player.angle);
 
-    // Проекция в координаты камеры: боковое смещение игрока сдвигает фон,
-    // поэтому мировая дорога остаётся на месте.
     const side = dx * c - dz * s;
     const forward = dx * s + dz * c;
     if (forward < 0.8) return null;
@@ -188,37 +200,37 @@
     if (weather !== 1 && weather !== 2) {
       const sx = W * .78, sy = H * .17;
       ctx.fillStyle = weather === 3 ? "#ffe0a2" : "#fff3c0";
-      ctx.beginPath(); ctx.arc(sx, sy, Math.min(W, H) * .035, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = "#fff3c02a";
-      ctx.beginPath(); ctx.arc(sx, sy, Math.min(W, H) * .09, 0, Math.PI * 2); ctx.fill();
-    }
-
-    // Облака.
-    for (const [cx, cy, size] of [[.17,.17,1],[.48,.11,.72],[.88,.27,.68]]) {
-      const x = W * cx, y = H * cy, s = Math.min(W,H) * .035 * size;
-      ctx.fillStyle = "#ffffffbd";
       ctx.beginPath();
-      ctx.ellipse(x, y, s*1.35, s*.42, 0, 0, Math.PI*2);
-      ctx.ellipse(x-s*.42, y-s*.12, s*.55, s*.48, 0, 0, Math.PI*2);
-      ctx.ellipse(x+s*.32, y-s*.16, s*.64, s*.52, 0, 0, Math.PI*2);
+      ctx.arc(sx, sy, Math.min(W, H) * .035, 0, Math.PI * 2);
       ctx.fill();
     }
 
-    // Несколько слоёв дальних холмов.
-    const layers = [
+    for (const [cx, cy, size] of [[.17,.17,1],[.48,.11,.72],[.88,.27,.68]]) {
+      const x = W * cx, y = H * cy, s = Math.min(W, H) * .035 * size;
+      ctx.fillStyle = "#ffffffbd";
+      ctx.beginPath();
+      ctx.ellipse(x, y, s * 1.35, s * .42, 0, 0, Math.PI * 2);
+      ctx.ellipse(x - s * .42, y - s * .12, s * .55, s * .48, 0, 0, Math.PI * 2);
+      ctx.ellipse(x + s * .32, y - s * .16, s * .64, s * .52, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    for (const layer of [
       { y: .49, amp: .045, color: "#819b70", phase: 0 },
       { y: .52, amp: .038, color: "#58784e", phase: 2 },
       { y: .55, amp: .028, color: "#385d3e", phase: 4 }
-    ];
-    for (const layer of layers) {
+    ]) {
       ctx.fillStyle = layer.color;
-      ctx.beginPath(); ctx.moveTo(0, H * .61);
+      ctx.beginPath();
+      ctx.moveTo(0, H * .61);
       for (let x = 0; x <= W + 20; x += 20) {
         const y = layer.y + Math.sin(x * .012 + layer.phase) * layer.amp
           + Math.sin(x * .031 + layer.phase) * layer.amp * .35;
         ctx.lineTo(x, H * y);
       }
-      ctx.lineTo(W, H * .7); ctx.lineTo(0, H * .7); ctx.fill();
+      ctx.lineTo(W, H * .7);
+      ctx.lineTo(0, H * .7);
+      ctx.fill();
     }
   }
 
@@ -229,312 +241,370 @@
     ctx.fillStyle = g;
     ctx.fillRect(0, H * .49, W, H * .51);
 
-    // Фиксированная мировая дорога: боковое движение героя не меняет её ширину и контур.
-    const leftTop = W * .477, rightTop = W * .523;
-    ctx.fillStyle = "#9c9279";
-    ctx.beginPath();
-    ctx.moveTo(leftTop, H * .49);
-    ctx.lineTo(rightTop, H * .49);
-    ctx.lineTo(W * .98, H);
-    ctx.lineTo(W * .02, H);
-    ctx.closePath();
-    ctx.fill();
-
-    // Обочины дороги.
-    ctx.strokeStyle = "#c8b991";
-    ctx.lineWidth = Math.max(4, H * .013);
-    ctx.beginPath(); ctx.moveTo(leftTop,H*.49); ctx.lineTo(W*.02,H); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(rightTop,H*.49); ctx.lineTo(W*.98,H); ctx.stroke();
-
-    // Небольшие пятна и бороздки на грунтовке.
-    ctx.strokeStyle = "#d1c5a366";
-    ctx.lineWidth = 1;
-    for (let i = 0; i < 38; i++) {
-      const yy = H * (.54 + ((i * 17) % 44) / 100);
-      const half = (yy - H * .49) * .91;
-      const xx = W * .5 + Math.sin(i * 42) * half * .85;
-      ctx.beginPath(); ctx.moveTo(xx, yy); ctx.lineTo(xx + 3 + (i % 5), yy + 1); ctx.stroke();
+    // Рисуем сегменты дороги от дальних к ближним.
+    // Ее перспективное положение вычисляется той же камерой, что у деревьев.
+    const roadSegments = [];
+    for (let z = player.z + .8; z < player.z + 150; z += 3) {
+      const nearLeft = project(-2.2, z);
+      const nearRight = project(2.2, z);
+      const farLeft = project(-2.2, z + 3);
+      const farRight = project(2.2, z + 3);
+      if (nearLeft && nearRight && farLeft && farRight) {
+        roadSegments.push({ nearLeft, nearRight, farLeft, farRight, z });
+      }
     }
 
-    // Камни на тропе.
+    for (const seg of roadSegments.reverse()) {
+      ctx.fillStyle = "#9c9279";
+      ctx.beginPath();
+      ctx.moveTo(seg.farLeft.x, seg.farLeft.y);
+      ctx.lineTo(seg.farRight.x, seg.farRight.y);
+      ctx.lineTo(seg.nearRight.x, seg.nearRight.y);
+      ctx.lineTo(seg.nearLeft.x, seg.nearLeft.y);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.strokeStyle = "#c8b991";
+      ctx.lineWidth = Math.max(1, seg.nearLeft.scale * .022);
+      ctx.beginPath();
+      ctx.moveTo(seg.farLeft.x, seg.farLeft.y);
+      ctx.lineTo(seg.nearLeft.x, seg.nearLeft.y);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(seg.farRight.x, seg.farRight.y);
+      ctx.lineTo(seg.nearRight.x, seg.nearRight.y);
+      ctx.stroke();
+    }
+
+    // Грунтовые камешки, закреплённые на дороге.
     for (const stone of stones) {
       const p = project(stone.x, stone.z);
-      if (!p || p.y < H*.49 || p.y > H+20 || p.x < -20 || p.x > W+20) continue;
-      const roadWidth = (p.y-H*.48)*.9;
-      if (Math.abs(p.x-W*.5) > roadWidth*.46) continue;
-      const r = Math.max(1.2, p.scale * stone.size * .035);
-      ctx.fillStyle = ["#c5bea7","#807e70","#ded4ba"][Math.floor(stone.tone*3)];
-      ctx.beginPath(); ctx.ellipse(p.x,p.y,r*1.3,r*.65,stone.tone,0,Math.PI*2); ctx.fill();
+      if (!p || p.y < H * .49 || p.y > H + 20 || p.x < -20 || p.x > W + 20) continue;
+      if (Math.abs(stone.x) > 2.15) continue;
+      const radius = Math.max(1, p.scale * stone.size * .035);
+      ctx.fillStyle = ["#c5bea7", "#807e70", "#ded4ba"][Math.floor(stone.tone * 3)];
+      ctx.beginPath();
+      ctx.ellipse(p.x, p.y, radius * 1.3, radius * .65, stone.tone, 0, Math.PI * 2);
+      ctx.fill();
     }
 
-    // Трава в перспективе по обочинам.
+    // Трава располагается в мировых координатах по обе стороны дороги.
     for (const blade of grass) {
       const p = project(blade.x, blade.z);
-      if (!p || p.y < H*.49 || p.y > H+20 || p.x < -10 || p.x > W+10) continue;
-      const roadWidth = (p.y-H*.48)*.9;
-      if (Math.abs(p.x-W*.5) < roadWidth*.51) continue;
-      const len = Math.min(24, Math.max(3, p.scale*.13*blade.size));
+      if (!p || p.y < H * .49 || p.y > H + 20 || p.x < -10 || p.x > W + 10) continue;
+      const len = Math.min(24, Math.max(3, p.scale * .13 * blade.size));
       ctx.strokeStyle = blade.tone > .5 ? "#b8d77a" : "#426d39";
-      ctx.globalAlpha = .35 + Math.min(.5,p.scale/220);
-      ctx.lineWidth = Math.max(.8,p.scale*.008);
-      ctx.beginPath(); ctx.moveTo(p.x,p.y);
-      ctx.lineTo(p.x + (blade.tone-.5)*len*.6, p.y-len);
+      ctx.globalAlpha = .45;
+      ctx.lineWidth = Math.max(.8, p.scale * .008);
+      ctx.beginPath();
+      ctx.moveTo(p.x, p.y);
+      ctx.lineTo(p.x + (blade.tone - .5) * len * .6, p.y - len);
       ctx.stroke();
     }
     ctx.globalAlpha = 1;
   }
 
   function drawTree(t) {
-    const p = project(t.x,t.z);
-    if (!p || p.x < -150 || p.x > W+150 || p.y > H+100) return;
-    const s = Math.min(210,p.scale*.52*t.size);
-    const trunkW = Math.max(2,s*.12);
+    const p = project(t.x, t.z);
+    if (!p || p.x < -150 || p.x > W + 150 || p.y > H + 100) return;
+    const s = Math.min(210, p.scale * .52 * t.size);
+    const trunkW = Math.max(2, s * .12);
 
-    // Тень дерева.
-    ctx.fillStyle = "#233b2550";
-    ctx.beginPath(); ctx.ellipse(p.x,p.y,s*.34,s*.055,0,0,Math.PI*2); ctx.fill();
-
-    // Ствол и несколько ветвей.
     ctx.fillStyle = "#5b422e";
-    ctx.beginPath();
-    ctx.moveTo(p.x-trunkW*.5,p.y); ctx.lineTo(p.x+trunkW*.5,p.y);
-    ctx.lineTo(p.x+trunkW*.3,p.y-s*.68); ctx.lineTo(p.x-trunkW*.3,p.y-s*.68);
-    ctx.fill();
+    ctx.fillRect(p.x - trunkW / 2, p.y - s * .7, trunkW, s * .7);
 
     if (t.kind === "pine") {
       const shades = t.tone > .5
-        ? ["#3f7043","#35643c","#2b5734"]
-        : ["#4c7944","#3d6c3e","#315b36"];
-      for (let k=0;k<4;k++) {
-        const yy=p.y-s*(.47+k*.135), rw=s*(.4-k*.065);
-        ctx.fillStyle=shades[k%3];
-        ctx.beginPath(); ctx.moveTo(p.x,yy-s*.42);
-        ctx.lineTo(p.x-rw,yy+s*.18);
-        ctx.quadraticCurveTo(p.x,yy+s*.32,p.x+rw,yy+s*.18);
-        ctx.closePath(); ctx.fill();
+        ? ["#3f7043", "#35643c", "#2b5734"]
+        : ["#4c7944", "#3d6c3e", "#315b36"];
+      for (let k = 0; k < 4; k++) {
+        const yy = p.y - s * (.47 + k * .135);
+        const rw = s * (.4 - k * .065);
+        ctx.fillStyle = shades[k % 3];
+        ctx.beginPath();
+        ctx.moveTo(p.x, yy - s * .42);
+        ctx.lineTo(p.x - rw, yy + s * .18);
+        ctx.quadraticCurveTo(p.x, yy + s * .32, p.x + rw, yy + s * .18);
+        ctx.closePath();
+        ctx.fill();
       }
     } else {
-      // Лиственная крона из перекрывающихся округлых масс.
-      const shades = t.tone > .5
-        ? ["#547c45","#466f40","#3c633b"]
-        : ["#668a4b","#527744","#436b3d"];
-      for(let k=0;k<7;k++){
-        const ox=(Math.sin(k*8.7)*.2)*s;
-        const oy=p.y-s*(.68+((k*13)%31)/100);
-        const radius=s*(.17+((k*7)%12)/100);
-        ctx.fillStyle=shades[k%3];
-        ctx.beginPath();ctx.arc(p.x+ox,oy,radius,0,Math.PI*2);ctx.fill();
+      const shades = ["#668a4b", "#527744", "#436b3d"];
+      for (let k = 0; k < 7; k++) {
+        const ox = Math.sin(k * 8.7) * .2 * s;
+        const oy = p.y - s * (.68 + ((k * 13) % 31) / 100);
+        const radius = s * (.17 + ((k * 7) % 12) / 100);
+        ctx.fillStyle = shades[k % 3];
+        ctx.beginPath();
+        ctx.arc(p.x + ox, oy, radius, 0, Math.PI * 2);
+        ctx.fill();
       }
-      // Блики на листве.
-      ctx.fillStyle="#a6c07866";
-      ctx.beginPath();ctx.arc(p.x-s*.12,p.y-s*.82,s*.09,0,Math.PI*2);ctx.fill();
     }
   }
 
   function drawBush(b) {
-    const p=project(b.x,b.z);
-    if(!p||p.x<-80||p.x>W+80||p.y>H+30)return;
-    const s=Math.min(75,p.scale*.23*b.size);
-    const greens=b.tone>.5?["#4d773e","#5c8546","#3e6939"]:["#3f6e3c","#527a43","#345e35"];
-    for(let i=0;i<5;i++){
-      ctx.fillStyle=greens[i%3];
+    const p = project(b.x, b.z);
+    if (!p || p.x < -80 || p.x > W + 80 || p.y > H + 30) return;
+    const s = Math.min(75, p.scale * .23 * b.size);
+    const greens = ["#4d773e", "#5c8546", "#3e6939"];
+    for (let i = 0; i < 5; i++) {
+      ctx.fillStyle = greens[(i + Math.floor(b.tone * 3)) % greens.length];
       ctx.beginPath();
-      ctx.arc(p.x+(i-2)*s*.18,p.y-s*(.15+(i%2)*.08),s*(.22+(i%2)*.025),0,Math.PI*2);
+      ctx.arc(p.x + (i - 2) * s * .18, p.y - s * (.15 + (i % 2) * .08), s * .23, 0, Math.PI * 2);
       ctx.fill();
     }
   }
 
   function drawAnimal() {
-    const a=animals[animalIndex];
-    const x=W*.5, baseY=H*.84, s=Math.min(W,H)*.29*a.size;
-    const walking=player.speed>.05?Math.sin(performance.now()*.015)*s*.018:0;
+    const a = animals[animalIndex];
+    const x = W * .5, baseY = H * .84;
+    const s = Math.min(W, H) * .29 * a.size;
+    const walk = player.speed > .05 ? Math.sin(performance.now() * .015) * s * .018 : 0;
 
-    ctx.fillStyle="#1c2a1c88";
-    ctx.beginPath();ctx.ellipse(x,baseY,s*.29,s*.07,0,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle = "#1c2a1c88";
+    ctx.beginPath();
+    ctx.ellipse(x, baseY, s * .29, s * .07, 0, 0, Math.PI * 2);
+    ctx.fill();
 
-    ctx.strokeStyle=a.fur;ctx.lineWidth=s*.095;ctx.lineCap="round";
-    ctx.beginPath();ctx.moveTo(x,baseY-s*.49);
-    ctx.quadraticCurveTo(x-s*.16,baseY-s*.62,x-s*.14,baseY-s*.42);ctx.stroke();
+    ctx.strokeStyle = a.fur;
+    ctx.lineWidth = s * .095;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(x, baseY - s * .49);
+    ctx.quadraticCurveTo(x - s * .16, baseY - s * .62, x - s * .14, baseY - s * .42);
+    ctx.stroke();
 
-    for(const side of [-1,1]){
-      const lx=x+side*s*.13+walking*side;
-      ctx.fillStyle=a.fur;
-      ctx.beginPath();ctx.ellipse(lx,baseY-s*.12,s*.075,s*.23,side*.08,0,Math.PI*2);ctx.fill();
-      ctx.fillStyle="#2a2824";
-      ctx.beginPath();ctx.ellipse(lx,baseY-s*.015,s*.083,s*.04,0,0,Math.PI*2);ctx.fill();
+    for (const side of [-1, 1]) {
+      const lx = x + side * s * .13 + walk * side;
+      ctx.fillStyle = a.fur;
+      ctx.beginPath();
+      ctx.ellipse(lx, baseY - s * .12, s * .075, s * .23, side * .08, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#2a2824";
+      ctx.beginPath();
+      ctx.ellipse(lx, baseY - s * .015, s * .083, s * .04, 0, 0, Math.PI * 2);
+      ctx.fill();
     }
 
-    const coat=ctx.createLinearGradient(x-s*.2,baseY-s*.8,x+s*.2,baseY-s*.2);
-    coat.addColorStop(0,a.light);coat.addColorStop(.5,a.fur);coat.addColorStop(1,"#282521");
-    ctx.fillStyle=coat;
-    ctx.beginPath();ctx.ellipse(x,baseY-s*.47+walking,s*.23,s*.37,0,0,Math.PI*2);ctx.fill();
+    const coat = ctx.createLinearGradient(x - s * .2, baseY - s * .8, x + s * .2, baseY - s * .2);
+    coat.addColorStop(0, a.light);
+    coat.addColorStop(.5, a.fur);
+    coat.addColorStop(1, "#282521");
+    ctx.fillStyle = coat;
+    ctx.beginPath();
+    ctx.ellipse(x, baseY - s * .47 + walk, s * .23, s * .37, 0, 0, Math.PI * 2);
+    ctx.fill();
 
-    const r=rand(827+animalIndex);
-    for(let i=0;i<180;i++){
-      const dx=(r()*2-1)*s*.19,dy=(r()*2-1)*s*.32;
-      if(dx*dx/(s*s*.23*.23)+dy*dy/(s*s*.37*.37)>1)continue;
-      ctx.strokeStyle=r()>.5?"#e1c59c77":"#17171370";
-      ctx.lineWidth=Math.max(1,s*.005);
-      ctx.beginPath();ctx.moveTo(x+dx,baseY-s*.47+dy);
-      ctx.lineTo(x+dx-s*.01,baseY-s*.47+dy-s*(.02+r()*.035));ctx.stroke();
+    const r = rand(827 + animalIndex);
+    for (let i = 0; i < 180; i++) {
+      const dx = (r() * 2 - 1) * s * .19;
+      const dy = (r() * 2 - 1) * s * .32;
+      if (dx * dx / (s * s * .23 * .23) + dy * dy / (s * s * .37 * .37) > 1) continue;
+      ctx.strokeStyle = r() > .5 ? "#e1c59c77" : "#17171370";
+      ctx.lineWidth = Math.max(1, s * .005);
+      ctx.beginPath();
+      ctx.moveTo(x + dx, baseY - s * .47 + dy);
+      ctx.lineTo(x + dx - s * .01, baseY - s * .47 + dy - s * (.02 + r() * .035));
+      ctx.stroke();
     }
 
-    ctx.fillStyle=a.fur;
-    ctx.beginPath();ctx.ellipse(x,baseY-s*.81,s*.18,s*.19,0,0,Math.PI*2);ctx.fill();
-    for(const side of [-1,1]){
-      ctx.beginPath();ctx.moveTo(x+side*s*.08,baseY-s*.91);
-      ctx.lineTo(x+side*s*.15,baseY-s*1.12);
-      ctx.lineTo(x+side*s*.2,baseY-s*.89);ctx.closePath();ctx.fill();
-      ctx.fillStyle=a.light;
-      ctx.beginPath();ctx.moveTo(x+side*s*.12,baseY-s*.93);
-      ctx.lineTo(x+side*s*.15,baseY-s*1.06);
-      ctx.lineTo(x+side*s*.17,baseY-s*.91);ctx.closePath();ctx.fill();
-      ctx.fillStyle=a.fur;
+    ctx.fillStyle = a.fur;
+    ctx.beginPath();
+    ctx.ellipse(x, baseY - s * .81, s * .18, s * .19, 0, 0, Math.PI * 2);
+    ctx.fill();
+    for (const side of [-1, 1]) {
+      ctx.beginPath();
+      ctx.moveTo(x + side * s * .08, baseY - s * .91);
+      ctx.lineTo(x + side * s * .15, baseY - s * 1.12);
+      ctx.lineTo(x + side * s * .2, baseY - s * .89);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = a.light;
+      ctx.beginPath();
+      ctx.moveTo(x + side * s * .12, baseY - s * .93);
+      ctx.lineTo(x + side * s * .15, baseY - s * 1.06);
+      ctx.lineTo(x + side * s * .17, baseY - s * .91);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = a.fur;
     }
   }
 
-  function drawMinimap(){
-    const w=mini.width,h=mini.height;
-    mctx.clearRect(0,0,w,h);
-    mctx.fillStyle="#315b3c";mctx.fillRect(0,0,w,h);
-    mctx.fillStyle="#9c9279";
-    mctx.beginPath();mctx.moveTo(w*.47,0);mctx.lineTo(w*.53,0);mctx.lineTo(w*.8,h);mctx.lineTo(w*.2,h);mctx.fill();
-    for(const t of trees){
-      const x=w/2+(t.x-player.x)*4,y=h/2+(t.z-player.z)*4;
-      if(x>3&&x<w-3&&y>3&&y<h-3){
-        mctx.fillStyle="#8bb465";mctx.beginPath();mctx.arc(x,y,3,0,Math.PI*2);mctx.fill();
+  function drawMinimap() {
+    const w = mini.width, h = mini.height;
+    mctx.clearRect(0, 0, w, h);
+    mctx.fillStyle = "#315b3c";
+    mctx.fillRect(0, 0, w, h);
+    mctx.fillStyle = "#9c9279";
+    mctx.beginPath();
+    mctx.moveTo(w * .47, 0); mctx.lineTo(w * .53, 0);
+    mctx.lineTo(w * .8, h); mctx.lineTo(w * .2, h);
+    mctx.fill();
+
+    for (const t of trees) {
+      const x = w / 2 + (t.x - player.x) * 4;
+      const y = h / 2 + (t.z - player.z) * 4;
+      if (x > 3 && x < w - 3 && y > 3 && y < h - 3) {
+        mctx.fillStyle = "#8bb465";
+        mctx.beginPath();
+        mctx.arc(x, y, 3, 0, Math.PI * 2);
+        mctx.fill();
       }
     }
-    mctx.fillStyle="#fff";mctx.beginPath();mctx.arc(w/2,h/2,6,0,Math.PI*2);mctx.fill();
+    mctx.fillStyle = "#fff";
+    mctx.beginPath();
+    mctx.arc(w / 2, h / 2, 6, 0, Math.PI * 2);
+    mctx.fill();
   }
 
-  function update(dt){
-    if(paused)return;
-    const forward=(keys.has("w")||keys.has("arrowup")?1:0)-
-      (keys.has("s")||keys.has("arrowdown")?1:0)-touchMove.y;
-    const sideways=(keys.has("d")||keys.has("arrowright")?1:0)-
-      (keys.has("a")||keys.has("arrowleft")?1:0)+touchMove.x;
-    const amount=Math.min(1,Math.hypot(forward,sideways));
-    player.speed+=(amount-player.speed)*Math.min(1,dt*6);
+  function update(dt) {
+    if (paused) return;
 
-    if(amount>.03){
-      // Двигаем игрока в мировых координатах. Дорога остаётся неподвижной.
-      player.x+=(sideways*Math.cos(player.angle)+forward*Math.sin(player.angle))*dt*2.7;
-      player.z+=(forward*Math.cos(player.angle)-sideways*Math.sin(player.angle))*dt*2.7;
-      player.energy=Math.max(0,player.energy-dt*.8);
-    }else{
-      player.energy=Math.min(100,player.energy+dt*.6);
+    const forward = (keys.has("w") || keys.has("arrowup") ? 1 : 0)
+      - (keys.has("s") || keys.has("arrowdown") ? 1 : 0) - touchMove.y;
+    const sideways = (keys.has("d") || keys.has("arrowright") ? 1 : 0)
+      - (keys.has("a") || keys.has("arrowleft") ? 1 : 0) + touchMove.x;
+
+    const amount = Math.min(1, Math.hypot(forward, sideways));
+    player.speed += (amount - player.speed) * Math.min(1, dt * 6);
+
+    if (amount > .03) {
+      // Перемещение в мировых координатах; дорога имеет постоянную мировую ось x=0.
+      player.x += (sideways * Math.cos(player.angle) + forward * Math.sin(player.angle)) * dt * 2.7;
+      player.z += (forward * Math.cos(player.angle) - sideways * Math.sin(player.angle)) * dt * 2.7;
+      player.energy = Math.max(0, player.energy - dt * .8);
+    } else {
+      player.energy = Math.min(100, player.energy + dt * .6);
     }
   }
 
-  function frame(time){
-    const dt=Math.min(.05,(time-lastTime)/1000||0);lastTime=time;
+  function frame(time) {
+    const dt = Math.min(.05, (time - lastTime) / 1000 || 0);
+    lastTime = time;
+
     update(dt);
     drawSky();
     drawGround();
 
-    // Дальние объекты рисуем первыми.
-    trees.sort((a,b)=>b.z-a.z);
-    for(const t of trees)drawTree(t);
-    for(const b of bushes)drawBush(b);
+    // Сортируем по глубине: сначала дальние объекты.
+    const objects = [...trees.map(item => ({ type: "tree", item })),
+                     ...bushes.map(item => ({ type: "bush", item }))];
+    objects.sort((a, b) => b.item.z - a.item.z);
+    for (const object of objects) {
+      if (object.type === "tree") drawTree(object.item);
+      else drawBush(object.item);
+    }
 
-    // Дождь поверх сцены.
-    if(weather===2){
-      ctx.strokeStyle="#e8f4ff99";ctx.lineWidth=1;
-      for(let i=0;i<90;i++){
-        const x=(i*89+time*.18)%W,y=(i*71+time*.48)%H;
-        ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x-5,y+14);ctx.stroke();
+    if (weather === 2) {
+      ctx.strokeStyle = "#e8f4ff99";
+      ctx.lineWidth = 1;
+      for (let i = 0; i < 90; i++) {
+        const x = (i * 89 + time * .18) % W;
+        const y = (i * 71 + time * .48) % H;
+        ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - 5, y + 14); ctx.stroke();
       }
     }
 
     drawAnimal();
     drawMinimap();
 
-    $("level").textContent=player.level;
-    $("healthBar").style.width=player.health+"%";
-    $("energyBar").style.width=player.energy+"%";
-    $("animalName").textContent=animals[animalIndex].name;
-    $("animalButton").textContent=animals[animalIndex].emoji+" Животное: "+animals[animalIndex].name;
-    $("coords").textContent=weatherNames[weather]+" · "+Math.round(player.z)+" м";
+    $("level").textContent = player.level;
+    $("healthBar").style.width = player.health + "%";
+    $("energyBar").style.width = player.energy + "%";
+    $("animalName").textContent = animals[animalIndex].name;
+    $("animalButton").textContent = animals[animalIndex].emoji + " Животное: " + animals[animalIndex].name;
+    $("coords").textContent = weatherNames[weather] + " · " + Math.round(player.z) + " м";
     requestAnimationFrame(frame);
   }
 
-  function say(text){
-    const el=$("message");el.textContent=text;el.style.opacity=1;
+  function say(text) {
+    const el = $("message");
+    el.textContent = text;
+    el.style.opacity = 1;
     clearTimeout(messageTimer);
-    messageTimer=setTimeout(()=>el.style.opacity=0,1700);
+    messageTimer = setTimeout(() => el.style.opacity = 0, 1700);
   }
 
-  addEventListener("keydown",e=>{
-    const k=e.key.toLowerCase();
-    if(["arrowup","arrowdown","arrowleft","arrowright"," "].includes(k))e.preventDefault();
-    keys.add(k);
+  addEventListener("keydown", e => {
+    const key = e.key.toLowerCase();
+    if (["arrowup", "arrowdown", "arrowleft", "arrowright", " "].includes(key)) e.preventDefault();
+    keys.add(key);
   });
-  addEventListener("keyup",e=>keys.delete(e.key.toLowerCase()));
-  addEventListener("blur",()=>keys.clear());
+  addEventListener("keyup", e => keys.delete(e.key.toLowerCase()));
+  addEventListener("blur", () => keys.clear());
 
-  let dragging=false,lastX=0;
-  canvas.addEventListener("pointerdown",e=>{
-    dragging=true;lastX=e.clientX;canvas.setPointerCapture(e.pointerId);
+  let dragging = false, lastX = 0;
+  canvas.addEventListener("pointerdown", e => {
+    dragging = true;
+    lastX = e.clientX;
+    canvas.setPointerCapture(e.pointerId);
   });
-  canvas.addEventListener("pointerup",()=>dragging=false);
-  canvas.addEventListener("pointermove",e=>{
-    if(!dragging)return;
-    player.angle+=(e.clientX-lastX)*.004;
-    lastX=e.clientX;
+  canvas.addEventListener("pointerup", () => dragging = false);
+  canvas.addEventListener("pointermove", e => {
+    if (!dragging) return;
+    player.angle += (e.clientX - lastX) * .004;
+    lastX = e.clientX;
   });
 
-  $("animalButton").onclick=()=>{
-    animalIndex=(animalIndex+1)%animals.length;
-    say("Играешь за: "+animals[animalIndex].name);
+  $("animalButton").onclick = () => {
+    animalIndex = (animalIndex + 1) % animals.length;
+    say("Играешь за: " + animals[animalIndex].name);
   };
-  $("weatherButton").onclick=()=>{
-    weather=(weather+1)%weatherNames.length;
-    say("Погода: "+weatherNames[weather]);
+  $("weatherButton").onclick = () => {
+    weather = (weather + 1) % weatherNames.length;
+    say("Погода: " + weatherNames[weather]);
   };
-  $("restButton").onclick=()=>{
-    paused=!paused;
-    $("restButton").textContent=paused?"▶":"⏸";
-    say(paused?"Пауза":"Продолжаем");
+  $("restButton").onclick = () => {
+    paused = !paused;
+    $("restButton").textContent = paused ? "▶" : "⏸";
+    say(paused ? "Пауза" : "Продолжаем");
   };
-  $("lookButton").onclick=()=>say("Ты оглядываешься вокруг");
-  $("soundButton").onclick=()=>{
-    $("soundButton").textContent=$("soundButton").textContent==="🔊"?"🔇":"🔊";
+  $("lookButton").onclick = () => say("Ты оглядываешься вокруг");
+  $("soundButton").onclick = () => {
+    $("soundButton").textContent = $("soundButton").textContent === "🔊" ? "🔇" : "🔊";
   };
-  $("action").onclick=()=>{
-    player.xp+=10;
-    if(player.xp>=50){player.level++;player.xp=0;}
-    player.energy=Math.min(100,player.energy+5);
+  $("action").onclick = () => {
+    player.xp += 10;
+    if (player.xp >= 50) { player.level++; player.xp = 0; }
+    player.energy = Math.min(100, player.energy + 5);
     say("Ты исследуешь лес! +10 опыта");
   };
 
-  const stick=$("stick"),knob=$("knob");
-  let stickPointer=null;
-  function moveStick(e){
-    const r=stick.getBoundingClientRect();
-    const cx=r.left+r.width/2,cy=r.top+r.height/2;
-    let dx=e.clientX-cx,dy=e.clientY-cy;
-    const max=r.width*.32,d=Math.hypot(dx,dy);
-    if(d>max){dx*=max/d;dy*=max/d;}
-    knob.style.transform=`translate(${dx}px,${dy}px)`;
-    touchMove={x:dx/max,y:dy/max};
-  }
-  stick.addEventListener("pointerdown",e=>{
-    stickPointer=e.pointerId;stick.setPointerCapture(e.pointerId);moveStick(e);
-  });
-  stick.addEventListener("pointermove",e=>{
-    if(e.pointerId===stickPointer)moveStick(e);
-  });
-  function resetStick(){
-    stickPointer=null;touchMove={x:0,y:0};knob.style.transform="";
-  }
-  stick.addEventListener("pointerup",resetStick);
-  stick.addEventListener("pointercancel",resetStick);
+  const stick = $("stick"), knob = $("knob");
+  let stickPointer = null;
 
-  addEventListener("resize",resize);
+  function moveStick(e) {
+    const rect = stick.getBoundingClientRect();
+    const cx = rect.left + rect.width / 2;
+    const cy = rect.top + rect.height / 2;
+    let dx = e.clientX - cx, dy = e.clientY - cy;
+    const max = rect.width * .32;
+    const distance = Math.hypot(dx, dy);
+    if (distance > max) { dx *= max / distance; dy *= max / distance; }
+    knob.style.transform = `translate(${dx}px, ${dy}px)`;
+    touchMove = { x: dx / max, y: dy / max };
+  }
+
+  stick.addEventListener("pointerdown", e => {
+    stickPointer = e.pointerId;
+    stick.setPointerCapture(e.pointerId);
+    moveStick(e);
+  });
+  stick.addEventListener("pointermove", e => {
+    if (e.pointerId === stickPointer) moveStick(e);
+  });
+
+  function resetStick() {
+    stickPointer = null;
+    touchMove = { x: 0, y: 0 };
+    knob.style.transform = "";
+  }
+
+  stick.addEventListener("pointerup", resetStick);
+  stick.addEventListener("pointercancel", resetStick);
+
+  addEventListener("resize", resize);
   resize();
   requestAnimationFrame(frame);
 })();
 </script>
-</body>
-</html>
