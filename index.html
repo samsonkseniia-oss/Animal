@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Симулятор животных</title>
+  <style>
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: system-ui, sans-serif;
+      color: #23332a;
+      background: #e9f4e9;
+    }
+
+    header {
+      padding: 18px 22px;
+      background: #315d43;
+      color: white;
+    }
+
+    h1 { margin: 0 0 5px; font-size: 1.5rem; }
+    header p { margin: 0; opacity: .85; }
+
+    main {
+      width: min(1000px, 94vw);
+      margin: 20px auto;
+    }
+
+    .toolbar, .animal-card {
+      background: white;
+      border: 1px solid #d5e4d7;
+      border-radius: 14px;
+      padding: 14px;
+      box-shadow: 0 4px 14px #183d2810;
+    }
+
+    .toolbar {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
+
+    button, select {
+      border: 0;
+      border-radius: 9px;
+      padding: 10px 13px;
+      font: inherit;
+    }
+
+    button {
+      background: #397650;
+      color: white;
+      cursor: pointer;
+    }
+
+    button:hover { background: #285d3d; }
+    button:disabled { opacity: .5; cursor: default; }
+
+    #weather { margin-left: auto; font-weight: 600; }
+
+    #world {
+      min-height: 270px;
+      position: relative;
+      overflow: hidden;
+      border-radius: 18px;
+      border: 2px solid #8cb58d;
+      background:
+        radial-gradient(ellipse at 20% 85%, #a7cf86 0 17%, transparent 18%),
+        radial-gradient(ellipse at 78% 92%, #99c77c 0 21%, transparent 22%),
+        linear-gradient(#bfe5f4 0 58%, #b4d994 58% 100%);
+      margin-bottom: 16px;
+    }
+
+    #world::after {
+      content: "🌿     🌼        🌱          🌷       🌿";
+      position: absolute;
+      bottom: 12px;
+      left: 5%;
+      font-size: 25px;
+      letter-spacing: 12px;
+      pointer-events: none;
+    }
+
+    .animal {
+      position: absolute;
+      z-index: 1;
+      font-size: 54px;
+      filter: drop-shadow(0 5px 3px #29442a45);
+      transition: left 1.2s ease, top 1.2s ease;
+      user-select: none;
+    }
+
+    .animal span {
+      display: block;
+      font-size: 13px;
+      text-align: center;
+      font-weight: 700;
+      color: #24352b;
+      text-shadow: 0 1px white;
+    }
+
+    .animal.fed { animation: happy .5s ease 2; }
+
+    @keyframes happy {
+      50% { transform: translateY(-12px) rotate(8deg); }
+    }
+
+    #animals {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 12px;
+    }
+
+    .animal-card h2 { margin: 0 0 8px; font-size: 1.1rem; }
+    .stat { margin: 8px 0; font-size: .9rem; }
+    .bar {
+      height: 9px;
+      background: #e5eee6;
+      border-radius: 10px;
+      overflow: hidden;
+      margin-top: 4px;
+    }
+    .bar i {
+      display: block;
+      height: 100%;
+      background: #65a66d;
+      border-radius: inherit;
+      transition: width .3s;
+    }
+
+    .fur {
+      color: #617468;
+      font-size: .82rem;
+      margin: 8px 0;
+    }
+
+    @media (max-width: 520px) {
+      #weather { width: 100%; margin-left: 0; }
+      #world { min-height: 230px; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>🌳 Симулятор животных</h1>
+    <p>Заботься о животных, корми их и наблюдай за их поведением.</p>
+  </header>
+
+  <main>
+    <section class="toolbar">
+      <label for="animalSelect">Животное:</label>
+      <select id="animalSelect" aria-label="Выбрать животное"></select>
+      <button id="feedButton">🥕 Покормить</button>
+      <button id="weatherButton">🌦️ Сменить погоду</button>
+      <span id="weather">Погода: ☀️ солнечно</span>
+    </section>
+
+    <section id="world" aria-label="Игровой мир"></section>
+    <section id="animals" aria-label="Животные"></section>
+  </main>
+
+  <script>
+    const animals = [
+      { name: "Лиса", emoji: "🦊", fur: "густая рыжая шерсть", hunger: 35, energy: 75 },
+      { name: "Волк", emoji: "🐺", fur: "плотный серый мех", hunger: 48, energy: 65 },
+      { name: "Кролик", emoji: "🐇", fur: "мягкий пушистый мех", hunger: 25, energy: 85 },
+      { name: "Медведь", emoji: "🐻", fur: "длинная густая шерсть", hunger: 55, energy: 60 },
+      { name: "Кот", emoji: "🐈", fur: "короткая гладкая шерсть", hunger: 30, energy: 80 },
+      { name: "Собака", emoji: "🐕", fur: "шерсть средней длины", hunger: 40, energy: 75 }
+    ];
+
+    const weatherOptions = [
+      "☀️ солнечно",
+      "🌧️ дождь",
+      "❄️ снег",
+      "🌫️ туман",
+      "🌤️ облачно"
+    ];
+
+    const world = document.querySelector("#world");
+    const cards = document.querySelector("#animals");
+    const select = document.querySelector("#animalSelect");
+    const weatherLabel = document.querySelector("#weather");
+
+    animals.forEach((animal, index) => {
+      const option = document.createElement("option");
+      option.value = index;
+      option.textContent = animal.name;
+      select.append(option);
+
+      const sprite = document.createElement("div");
+      sprite.className = "animal";
+      sprite.id = `sprite-${index}`;
+      sprite.innerHTML = `${animal.emoji}<span>${animal.name}</span>`;
+      sprite.style.left = `${8 + index * 14}%`;
+      sprite.style.top = `${35 + (index % 2) * 20}%`;
+      world.append(sprite);
+
+      const card = document.createElement("article");
+      card.className = "animal-card";
+      card.id = `card-${index}`;
+      cards.append(card);
+    });
+
+    function render() {
+      animals.forEach((animal, index) => {
+        const card = document.querySelector(`#card-${index}`);
+        card.innerHTML = `
+          <h2>${animal.emoji} ${animal.name}</h2>
+          <div class="fur">🧶 ${animal.fur}</div>
+          <div class="stat">Голод: ${animal.hunger}%
+            <div class="bar"><i style="width:${animal.hunger}%"></i></div>
+          </div>
+          <div class="stat">Энергия: ${animal.energy}%
+            <div class="bar"><i style="width:${animal.energy}%"></i></div>
+          </div>
+        `;
+      });
+    }
+
+    document.querySelector("#feedButton").addEventListener("click", () => {
+      const index = Number(select.value);
+      const animal = animals[index];
+
+      animal.hunger = Math.max(0, animal.hunger - 25);
+      animal.energy = Math.min(100, animal.energy + 7);
+
+      const sprite = document.querySelector(`#sprite-${index}`);
+      sprite.classList.remove("fed");
+      void sprite.offsetWidth;
+      sprite.classList.add("fed");
+
+      render();
+    });
+
+    document.querySelector("#weatherButton").addEventListener("click", () => {
+      const weather = weatherOptions[Math.floor(Math.random() * weatherOptions.length)];
+      weatherLabel.textContent = `Погода: ${weather}`;
+    });
+
+    // Животные постепенно устают и проголодаются, а затем немного двигаются.
+    setInterval(() => {
+      animals.forEach((animal, index) => {
+        animal.hunger = Math.min(100, animal.hunger + 2);
+        animal.energy = Math.max(0, animal.energy - 1);
+
+        const sprite = document.querySelector(`#sprite-${index}`);
+        sprite.style.left = `${5 + Math.random() * 82}%`;
+        sprite.style.top = `${25 + Math.random() * 45}%`;
+      });
+
+      render();
+    }, 3500);
+
+    render();
+  </script>
+</body>
+</html>
