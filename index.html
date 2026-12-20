@@ -6,28 +6,156 @@
   <title>Лесной след</title>
   <style>
     * { box-sizing: border-box; }
-    html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: #9dc9dc; font-family: system-ui, sans-serif; }
-    canvas { display: block; width: 100%; height: 100%; touch-action: none; }
-    #hud { position: fixed; inset: 0; pointer-events: none; color: white; text-shadow: 0 2px 4px #000; }
-    .panel { position: absolute; background: #14251ddd; border: 1px solid #ffffff66; border-radius: 12px; padding: 10px 12px; }
+    html, body {
+      margin: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #9dc9dc;
+      font-family: system-ui, sans-serif;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+    #hud {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      color: white;
+      text-shadow: 0 2px 4px #000;
+    }
+    .panel {
+      position: absolute;
+      background: #14251ddd;
+      border: 1px solid #ffffff66;
+      border-radius: 12px;
+      padding: 10px 12px;
+    }
     #profile { top: 12px; left: 12px; min-width: 205px; }
     #profile b { font-size: 15px; }
     #stats { font-size: 12px; margin-top: 5px; line-height: 1.65; }
-    .bar { display: inline-block; vertical-align: middle; width: 80px; height: 8px; margin-left: 5px; background: #0008; border-radius: 9px; overflow: hidden; }
-    .bar i { display: block; height: 100%; background: #76c96e; }
-    #buttons { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); display: flex; gap: 7px; pointer-events: auto; }
-    button { color: white; border: 1px solid #ffffff66; background: #183125e8; border-radius: 10px; padding: 9px 11px; font: 600 13px system-ui; cursor: pointer; }
+    .bar {
+      display: inline-block;
+      vertical-align: middle;
+      width: 80px;
+      height: 8px;
+      margin-left: 5px;
+      background: #0008;
+      border-radius: 9px;
+      overflow: hidden;
+    }
+    .bar i {
+      display: block;
+      height: 100%;
+      background: #76c96e;
+    }
+    #buttons {
+      position: absolute;
+      top: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      gap: 7px;
+      pointer-events: auto;
+    }
+    button {
+      color: white;
+      border: 1px solid #ffffff66;
+      background: #183125e8;
+      border-radius: 10px;
+      padding: 9px 11px;
+      font: 600 13px system-ui;
+      cursor: pointer;
+    }
     button:hover { background: #36523c; }
-    #rightHud { position: absolute; top: 12px; right: 12px; display: grid; gap: 7px; justify-items: end; }
-    #minimap { width: 100px; height: 100px; border-radius: 50%; border: 2px solid #ffffffc0; background: #274c37; }
+    #rightHud {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      display: grid;
+      gap: 7px;
+      justify-items: end;
+    }
+    #minimap {
+      width: 100px;
+      height: 100px;
+      border-radius: 50%;
+      border: 2px solid #ffffffc0;
+      background: #274c37;
+    }
     #coords { font-size: 11px; }
-    #bottom { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); display: flex; gap: 8px; pointer-events: auto; }
-    .round { width: 46px; height: 46px; border-radius: 50%; padding: 0; font-size: 20px; }
-    #stick { position: absolute; left: 18px; bottom: 20px; width: 88px; height: 88px; border-radius: 50%; background: #09100c99; border: 1px solid #ffffff88; pointer-events: auto; touch-action: none; }
-    #knob { position: absolute; width: 34px; height: 34px; top: 26px; left: 26px; border-radius: 50%; background: #e8eee8d8; box-shadow: 0 2px 8px #0008; }
-    #action { position: absolute; right: 22px; bottom: 28px; width: 66px; height: 66px; border-radius: 50%; font-size: 26px; pointer-events: auto; }
-    #message { position: absolute; left: 50%; top: 70px; transform: translateX(-50%); background: #111d; padding: 7px 12px; border-radius: 9px; font-size: 13px; opacity: 0; transition: opacity .25s; }
-    #help { position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); font-size: 11px; opacity: .9; white-space: nowrap; }
+    #bottom {
+      position: absolute;
+      left: 50%;
+      bottom: 14px;
+      transform: translateX(-50%);
+      display: flex;
+      gap: 8px;
+      pointer-events: auto;
+    }
+    .round {
+      width: 46px;
+      height: 46px;
+      border-radius: 50%;
+      padding: 0;
+      font-size: 20px;
+    }
+    #stick {
+      position: absolute;
+      left: 18px;
+      bottom: 20px;
+      width: 88px;
+      height: 88px;
+      border-radius: 50%;
+      background: #09100c99;
+      border: 1px solid #ffffff88;
+      pointer-events: auto;
+      touch-action: none;
+    }
+    #knob {
+      position: absolute;
+      width: 34px;
+      height: 34px;
+      top: 26px;
+      left: 26px;
+      border-radius: 50%;
+      background: #e8eee8d8;
+      box-shadow: 0 2px 8px #0008;
+    }
+    #action {
+      position: absolute;
+      right: 22px;
+      bottom: 28px;
+      width: 66px;
+      height: 66px;
+      border-radius: 50%;
+      font-size: 26px;
+      pointer-events: auto;
+    }
+    #message {
+      position: absolute;
+      left: 50%;
+      top: 70px;
+      transform: translateX(-50%);
+      background: #111d;
+      padding: 7px 12px;
+      border-radius: 9px;
+      font-size: 13px;
+      opacity: 0;
+      transition: opacity .25s;
+    }
+    #help {
+      position: absolute;
+      left: 50%;
+      bottom: 8px;
+      transform: translateX(-50%);
+      font-size: 11px;
+      opacity: .9;
+      white-space: nowrap;
+    }
     @media (max-width: 600px) {
       #profile { min-width: 150px; padding: 8px; }
       #buttons { top: 122px; }
@@ -83,10 +211,18 @@
   const $ = id => document.getElementById(id);
 
   let W, H, dpr;
-  const player = { x: 0, z: 0, angle: 0, speed: 0, health: 100, energy: 85, level: 1, xp: 0 };
+  const player = {
+    x: 0, z: 0, angle: 0, speed: 0,
+    health: 100, energy: 85, level: 1, xp: 0
+  };
+
   const keys = new Set();
   let touchMove = { x: 0, y: 0 };
-  let weather = 0, paused = false, lastTime = 0, messageTimer;
+  let weather = 0;
+  let paused = false;
+  let lastTime = 0;
+  let messageTimer;
+
   const weatherNames = ["Солнечно", "Облачно", "Дождь", "Вечер"];
   const animals = [
     { name: "Волк", emoji: "🐺", fur: "#423e3a", light: "#756d62", size: 1 },
@@ -94,6 +230,7 @@
     { name: "Олень", emoji: "🦌", fur: "#9b6845", light: "#d0a47a", size: 1.08 },
     { name: "Медведь", emoji: "🐻", fur: "#493124", light: "#8d6043", size: 1.24 }
   ];
+
   let animalIndex = 0;
   let trees = [], stones = [], grass = [], bushes = [];
 
@@ -119,21 +256,30 @@
     grass = [];
     bushes = [];
 
-    for (let i = 0; i < 260; i++) {
-      const z = 5 + r() * 110;
+    // Больше деревьев, ближе друг к другу и крупнее.
+    for (let i = 0; i < 720; i++) {
+      const z = 4 + r() * 145;
       const side = r() < .5 ? -1 : 1;
+      const distanceFromRoad = 4.2 + r() * (5.5 + z * .12);
+
       trees.push({
-        x: side * (5 + r() * (7 + z * .16)),
+        x: side * distanceFromRoad,
         z,
-        size: .7 + r() * 1.35,
+        size: .95 + r() * 1.55,
         tone: r(),
         kind: r() > .35 ? "pine" : "broadleaf"
       });
     }
 
-    // Дорога теперь состоит из мировых сегментов, а не неподвижного фона.
+    // Камешки на тропе
     for (let z = -30; z < 260; z += 5) {
-      stones.push({ x: (r() - .5) * 4.5, z, size: .05 + r() * .22, tone: r() });
+      stones.push({
+        x: (r() - .5) * 4.2,
+        z,
+        size: .05 + r() * .22,
+        tone: r()
+      });
+
       for (let j = 0; j < 5; j++) {
         grass.push({
           x: (r() < .5 ? -1 : 1) * (2.5 + r() * 8),
@@ -144,13 +290,15 @@
       }
     }
 
-    for (let i = 0; i < 110; i++) {
-      const z = 4 + r() * 90;
+    // Кусты между деревьями
+    for (let i = 0; i < 210; i++) {
+      const z = 4 + r() * 120;
       const side = r() < .5 ? -1 : 1;
+
       bushes.push({
-        x: side * (3.4 + r() * (4 + z * .13)),
+        x: side * (3.4 + r() * (5 + z * .12)),
         z,
-        size: .45 + r() * .8,
+        size: .55 + r() * 1.05,
         tone: r()
       });
     }
@@ -160,15 +308,16 @@
     dpr = Math.min(devicePixelRatio || 1, 2);
     W = innerWidth;
     H = innerHeight;
+
     canvas.width = W * dpr;
     canvas.height = H * dpr;
     canvas.style.width = W + "px";
     canvas.style.height = H + "px";
+
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     makeWorld();
   }
 
-  // Камера следует за игроком; все объекты, включая дорогу, находятся в мировых координатах.
   function project(x, z, y = 0) {
     const dx = x - player.x;
     const dz = z - player.z;
@@ -177,10 +326,11 @@
 
     const side = dx * c - dz * s;
     const forward = dx * s + dz * c;
-    if (forward < 0.8) return null;
+    if (forward < .8) return null;
 
-    const focal = Math.min(W, H) * 0.9;
+    const focal = Math.min(W, H) * .9;
     const scale = focal / (forward + 4.5);
+
     return {
       x: W * .5 + side * scale,
       y: H * .49 + (1.25 - y) * scale,
@@ -198,7 +348,8 @@
     ctx.fillRect(0, 0, W, H);
 
     if (weather !== 1 && weather !== 2) {
-      const sx = W * .78, sy = H * .17;
+      const sx = W * .78;
+      const sy = H * .17;
       ctx.fillStyle = weather === 3 ? "#ffe0a2" : "#fff3c0";
       ctx.beginPath();
       ctx.arc(sx, sy, Math.min(W, H) * .035, 0, Math.PI * 2);
@@ -206,7 +357,10 @@
     }
 
     for (const [cx, cy, size] of [[.17,.17,1],[.48,.11,.72],[.88,.27,.68]]) {
-      const x = W * cx, y = H * cy, s = Math.min(W, H) * .035 * size;
+      const x = W * cx;
+      const y = H * cy;
+      const s = Math.min(W, H) * .035 * size;
+
       ctx.fillStyle = "#ffffffbd";
       ctx.beginPath();
       ctx.ellipse(x, y, s * 1.35, s * .42, 0, 0, Math.PI * 2);
@@ -223,11 +377,14 @@
       ctx.fillStyle = layer.color;
       ctx.beginPath();
       ctx.moveTo(0, H * .61);
+
       for (let x = 0; x <= W + 20; x += 20) {
-        const y = layer.y + Math.sin(x * .012 + layer.phase) * layer.amp
+        const y = layer.y
+          + Math.sin(x * .012 + layer.phase) * layer.amp
           + Math.sin(x * .031 + layer.phase) * layer.amp * .35;
         ctx.lineTo(x, H * y);
       }
+
       ctx.lineTo(W, H * .7);
       ctx.lineTo(0, H * .7);
       ctx.fill();
@@ -241,16 +398,17 @@
     ctx.fillStyle = g;
     ctx.fillRect(0, H * .49, W, H * .51);
 
-    // Рисуем сегменты дороги от дальних к ближним.
-    // Ее перспективное положение вычисляется той же камерой, что у деревьев.
+    // Перспективная дорога
     const roadSegments = [];
+
     for (let z = player.z + .8; z < player.z + 150; z += 3) {
       const nearLeft = project(-2.2, z);
       const nearRight = project(2.2, z);
       const farLeft = project(-2.2, z + 3);
       const farRight = project(2.2, z + 3);
+
       if (nearLeft && nearRight && farLeft && farRight) {
-        roadSegments.push({ nearLeft, nearRight, farLeft, farRight, z });
+        roadSegments.push({ nearLeft, nearRight, farLeft, farRight });
       }
     }
 
@@ -266,21 +424,24 @@
 
       ctx.strokeStyle = "#c8b991";
       ctx.lineWidth = Math.max(1, seg.nearLeft.scale * .022);
+
       ctx.beginPath();
       ctx.moveTo(seg.farLeft.x, seg.farLeft.y);
       ctx.lineTo(seg.nearLeft.x, seg.nearLeft.y);
       ctx.stroke();
+
       ctx.beginPath();
       ctx.moveTo(seg.farRight.x, seg.farRight.y);
       ctx.lineTo(seg.nearRight.x, seg.nearRight.y);
       ctx.stroke();
     }
 
-    // Грунтовые камешки, закреплённые на дороге.
+    // Камешки на дороге
     for (const stone of stones) {
       const p = project(stone.x, stone.z);
       if (!p || p.y < H * .49 || p.y > H + 20 || p.x < -20 || p.x > W + 20) continue;
       if (Math.abs(stone.x) > 2.15) continue;
+
       const radius = Math.max(1, p.scale * stone.size * .035);
       ctx.fillStyle = ["#c5bea7", "#807e70", "#ded4ba"][Math.floor(stone.tone * 3)];
       ctx.beginPath();
@@ -288,10 +449,11 @@
       ctx.fill();
     }
 
-    // Трава располагается в мировых координатах по обе стороны дороги.
+    // Трава вдоль дороги
     for (const blade of grass) {
       const p = project(blade.x, blade.z);
       if (!p || p.y < H * .49 || p.y > H + 20 || p.x < -10 || p.x > W + 10) continue;
+
       const len = Math.min(24, Math.max(3, p.scale * .13 * blade.size));
       ctx.strokeStyle = blade.tone > .5 ? "#b8d77a" : "#426d39";
       ctx.globalAlpha = .45;
@@ -306,8 +468,10 @@
 
   function drawTree(t) {
     const p = project(t.x, t.z);
-    if (!p || p.x < -150 || p.x > W + 150 || p.y > H + 100) return;
-    const s = Math.min(210, p.scale * .52 * t.size);
+    if (!p || p.x < -180 || p.x > W + 180 || p.y > H + 100) return;
+
+    // Деревья визуально крупнее
+    const s = Math.min(260, p.scale * .76 * t.size);
     const trunkW = Math.max(2, s * .12);
 
     ctx.fillStyle = "#5b422e";
@@ -317,9 +481,11 @@
       const shades = t.tone > .5
         ? ["#3f7043", "#35643c", "#2b5734"]
         : ["#4c7944", "#3d6c3e", "#315b36"];
+
       for (let k = 0; k < 4; k++) {
         const yy = p.y - s * (.47 + k * .135);
         const rw = s * (.4 - k * .065);
+
         ctx.fillStyle = shades[k % 3];
         ctx.beginPath();
         ctx.moveTo(p.x, yy - s * .42);
@@ -330,10 +496,12 @@
       }
     } else {
       const shades = ["#668a4b", "#527744", "#436b3d"];
+
       for (let k = 0; k < 7; k++) {
         const ox = Math.sin(k * 8.7) * .2 * s;
         const oy = p.y - s * (.68 + ((k * 13) % 31) / 100);
         const radius = s * (.17 + ((k * 7) % 12) / 100);
+
         ctx.fillStyle = shades[k % 3];
         ctx.beginPath();
         ctx.arc(p.x + ox, oy, radius, 0, Math.PI * 2);
@@ -344,62 +512,101 @@
 
   function drawBush(b) {
     const p = project(b.x, b.z);
-    if (!p || p.x < -80 || p.x > W + 80 || p.y > H + 30) return;
-    const s = Math.min(75, p.scale * .23 * b.size);
+    if (!p || p.x < -100 || p.x > W + 100 || p.y > H + 30) return;
+
+    const s = Math.min(90, p.scale * .28 * b.size);
     const greens = ["#4d773e", "#5c8546", "#3e6939"];
+
     for (let i = 0; i < 5; i++) {
       ctx.fillStyle = greens[(i + Math.floor(b.tone * 3)) % greens.length];
       ctx.beginPath();
-      ctx.arc(p.x + (i - 2) * s * .18, p.y - s * (.15 + (i % 2) * .08), s * .23, 0, Math.PI * 2);
+      ctx.arc(
+        p.x + (i - 2) * s * .18,
+        p.y - s * (.15 + (i % 2) * .08),
+        s * .23,
+        0,
+        Math.PI * 2
+      );
       ctx.fill();
     }
   }
 
   function drawAnimal() {
     const a = animals[animalIndex];
-    const x = W * .5, baseY = H * .84;
+    const x = W * .5;
+    const baseY = H * .84;
     const s = Math.min(W, H) * .29 * a.size;
-    const walk = player.speed > .05 ? Math.sin(performance.now() * .015) * s * .018 : 0;
+    const walk = player.speed > .05
+      ? Math.sin(performance.now() * .015) * s * .018
+      : 0;
 
+    // Тень
     ctx.fillStyle = "#1c2a1c88";
     ctx.beginPath();
     ctx.ellipse(x, baseY, s * .29, s * .07, 0, 0, Math.PI * 2);
     ctx.fill();
 
+    // Хвост
     ctx.strokeStyle = a.fur;
-    ctx.lineWidth = s * .095;
+    ctx.lineWidth = s * .075;
     ctx.lineCap = "round";
     ctx.beginPath();
-    ctx.moveTo(x, baseY - s * .49);
-    ctx.quadraticCurveTo(x - s * .16, baseY - s * .62, x - s * .14, baseY - s * .42);
+    ctx.moveTo(x, baseY - s * .48);
+    ctx.bezierCurveTo(
+      x - s * .20, baseY - s * .57,
+      x - s * .23, baseY - s * .36,
+      x - s * .36, baseY - s * .40
+    );
     ctx.stroke();
 
+    // Ноги
     for (const side of [-1, 1]) {
-      const lx = x + side * s * .13 + walk * side;
+      const lx = x + side * s * .115 + walk * side;
+
       ctx.fillStyle = a.fur;
       ctx.beginPath();
-      ctx.ellipse(lx, baseY - s * .12, s * .075, s * .23, side * .08, 0, Math.PI * 2);
+      ctx.ellipse(lx, baseY - s * .12, s * .065, s * .22, side * .06, 0, Math.PI * 2);
       ctx.fill();
+
       ctx.fillStyle = "#2a2824";
       ctx.beginPath();
-      ctx.ellipse(lx, baseY - s * .015, s * .083, s * .04, 0, 0, Math.PI * 2);
+      ctx.ellipse(lx, baseY - s * .015, s * .07, s * .035, 0, 0, Math.PI * 2);
       ctx.fill();
     }
 
-    const coat = ctx.createLinearGradient(x - s * .2, baseY - s * .8, x + s * .2, baseY - s * .2);
+    // Более стройное вытянутое тело
+    const coat = ctx.createLinearGradient(
+      x - s * .16, baseY - s * .8,
+      x + s * .16, baseY - s * .2
+    );
     coat.addColorStop(0, a.light);
     coat.addColorStop(.5, a.fur);
     coat.addColorStop(1, "#282521");
+
     ctx.fillStyle = coat;
     ctx.beginPath();
-    ctx.ellipse(x, baseY - s * .47 + walk, s * .23, s * .37, 0, 0, Math.PI * 2);
+    ctx.ellipse(
+      x,
+      baseY - s * .47 + walk,
+      s * .175,
+      s * .37,
+      0,
+      0,
+      Math.PI * 2
+    );
     ctx.fill();
 
+    // Шерсть
     const r = rand(827 + animalIndex);
     for (let i = 0; i < 180; i++) {
-      const dx = (r() * 2 - 1) * s * .19;
+      const dx = (r() * 2 - 1) * s * .15;
       const dy = (r() * 2 - 1) * s * .32;
-      if (dx * dx / (s * s * .23 * .23) + dy * dy / (s * s * .37 * .37) > 1) continue;
+
+      if (
+        dx * dx / (s * s * .175 * .175)
+        + dy * dy / (s * s * .37 * .37) > 1
+      ) continue;
+
       ctx.strokeStyle = r() > .5 ? "#e1c59c77" : "#17171370";
       ctx.lineWidth = Math.max(1, s * .005);
       ctx.beginPath();
@@ -408,42 +615,70 @@
       ctx.stroke();
     }
 
+    // Голова
     ctx.fillStyle = a.fur;
     ctx.beginPath();
-    ctx.ellipse(x, baseY - s * .81, s * .18, s * .19, 0, 0, Math.PI * 2);
+    ctx.ellipse(x, baseY - s * .81, s * .16, s * .18, 0, 0, Math.PI * 2);
     ctx.fill();
+
+    // Уши
     for (const side of [-1, 1]) {
       ctx.beginPath();
-      ctx.moveTo(x + side * s * .08, baseY - s * .91);
-      ctx.lineTo(x + side * s * .15, baseY - s * 1.12);
-      ctx.lineTo(x + side * s * .2, baseY - s * .89);
+      ctx.moveTo(x + side * s * .07, baseY - s * .91);
+      ctx.lineTo(x + side * s * .14, baseY - s * 1.12);
+      ctx.lineTo(x + side * s * .19, baseY - s * .89);
       ctx.closePath();
       ctx.fill();
+
       ctx.fillStyle = a.light;
       ctx.beginPath();
-      ctx.moveTo(x + side * s * .12, baseY - s * .93);
-      ctx.lineTo(x + side * s * .15, baseY - s * 1.06);
-      ctx.lineTo(x + side * s * .17, baseY - s * .91);
+      ctx.moveTo(x + side * s * .11, baseY - s * .93);
+      ctx.lineTo(x + side * s * .14, baseY - s * 1.05);
+      ctx.lineTo(x + side * s * .16, baseY - s * .91);
       ctx.closePath();
       ctx.fill();
+
       ctx.fillStyle = a.fur;
     }
+
+    // Глаза и морда
+    ctx.fillStyle = "#171512";
+    ctx.beginPath();
+    ctx.arc(x - s * .065, baseY - s * .83, s * .012, 0, Math.PI * 2);
+    ctx.arc(x + s * .065, baseY - s * .83, s * .012, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = a.light;
+    ctx.beginPath();
+    ctx.ellipse(x, baseY - s * .75, s * .085, s * .055, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = "#1c1816";
+    ctx.beginPath();
+    ctx.arc(x, baseY - s * .77, s * .018, 0, Math.PI * 2);
+    ctx.fill();
   }
 
   function drawMinimap() {
-    const w = mini.width, h = mini.height;
+    const w = mini.width;
+    const h = mini.height;
+
     mctx.clearRect(0, 0, w, h);
     mctx.fillStyle = "#315b3c";
     mctx.fillRect(0, 0, w, h);
+
     mctx.fillStyle = "#9c9279";
     mctx.beginPath();
-    mctx.moveTo(w * .47, 0); mctx.lineTo(w * .53, 0);
-    mctx.lineTo(w * .8, h); mctx.lineTo(w * .2, h);
+    mctx.moveTo(w * .47, 0);
+    mctx.lineTo(w * .53, 0);
+    mctx.lineTo(w * .8, h);
+    mctx.lineTo(w * .2, h);
     mctx.fill();
 
     for (const t of trees) {
       const x = w / 2 + (t.x - player.x) * 4;
       const y = h / 2 + (t.z - player.z) * 4;
+
       if (x > 3 && x < w - 3 && y > 3 && y < h - 3) {
         mctx.fillStyle = "#8bb465";
         mctx.beginPath();
@@ -451,6 +686,7 @@
         mctx.fill();
       }
     }
+
     mctx.fillStyle = "#fff";
     mctx.beginPath();
     mctx.arc(w / 2, h / 2, 6, 0, Math.PI * 2);
@@ -460,18 +696,30 @@
   function update(dt) {
     if (paused) return;
 
-    const forward = (keys.has("w") || keys.has("arrowup") ? 1 : 0)
-      - (keys.has("s") || keys.has("arrowdown") ? 1 : 0) - touchMove.y;
-    const sideways = (keys.has("d") || keys.has("arrowright") ? 1 : 0)
-      - (keys.has("a") || keys.has("arrowleft") ? 1 : 0) + touchMove.x;
+    const forward =
+      (keys.has("w") || keys.has("arrowup") ? 1 : 0)
+      - (keys.has("s") || keys.has("arrowdown") ? 1 : 0)
+      - touchMove.y;
+
+    const sideways =
+      (keys.has("d") || keys.has("arrowright") ? 1 : 0)
+      - (keys.has("a") || keys.has("arrowleft") ? 1 : 0)
+      + touchMove.x;
 
     const amount = Math.min(1, Math.hypot(forward, sideways));
     player.speed += (amount - player.speed) * Math.min(1, dt * 6);
 
     if (amount > .03) {
-      // Перемещение в мировых координатах; дорога имеет постоянную мировую ось x=0.
-      player.x += (sideways * Math.cos(player.angle) + forward * Math.sin(player.angle)) * dt * 2.7;
-      player.z += (forward * Math.cos(player.angle) - sideways * Math.sin(player.angle)) * dt * 2.7;
+      player.x += (
+        sideways * Math.cos(player.angle)
+        + forward * Math.sin(player.angle)
+      ) * dt * 2.7;
+
+      player.z += (
+        forward * Math.cos(player.angle)
+        - sideways * Math.sin(player.angle)
+      ) * dt * 2.7;
+
       player.energy = Math.max(0, player.energy - dt * .8);
     } else {
       player.energy = Math.min(100, player.energy + dt * .6);
@@ -486,10 +734,13 @@
     drawSky();
     drawGround();
 
-    // Сортируем по глубине: сначала дальние объекты.
-    const objects = [...trees.map(item => ({ type: "tree", item })),
-                     ...bushes.map(item => ({ type: "bush", item }))];
+    const objects = [
+      ...trees.map(item => ({ type: "tree", item })),
+      ...bushes.map(item => ({ type: "bush", item }))
+    ];
+
     objects.sort((a, b) => b.item.z - a.item.z);
+
     for (const object of objects) {
       if (object.type === "tree") drawTree(object.item);
       else drawBush(object.item);
@@ -498,10 +749,14 @@
     if (weather === 2) {
       ctx.strokeStyle = "#e8f4ff99";
       ctx.lineWidth = 1;
+
       for (let i = 0; i < 90; i++) {
         const x = (i * 89 + time * .18) % W;
         const y = (i * 71 + time * .48) % H;
-        ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - 5, y + 14); ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.lineTo(x - 5, y + 14);
+        ctx.stroke();
       }
     }
 
@@ -512,8 +767,11 @@
     $("healthBar").style.width = player.health + "%";
     $("energyBar").style.width = player.energy + "%";
     $("animalName").textContent = animals[animalIndex].name;
-    $("animalButton").textContent = animals[animalIndex].emoji + " Животное: " + animals[animalIndex].name;
-    $("coords").textContent = weatherNames[weather] + " · " + Math.round(player.z) + " м";
+    $("animalButton").textContent =
+      animals[animalIndex].emoji + " Животное: " + animals[animalIndex].name;
+    $("coords").textContent =
+      weatherNames[weather] + " · " + Math.round(player.z) + " м";
+
     requestAnimationFrame(frame);
   }
 
@@ -527,19 +785,27 @@
 
   addEventListener("keydown", e => {
     const key = e.key.toLowerCase();
-    if (["arrowup", "arrowdown", "arrowleft", "arrowright", " "].includes(key)) e.preventDefault();
+    if (["arrowup", "arrowdown", "arrowleft", "arrowright", " "].includes(key)) {
+      e.preventDefault();
+    }
     keys.add(key);
   });
+
   addEventListener("keyup", e => keys.delete(e.key.toLowerCase()));
   addEventListener("blur", () => keys.clear());
 
-  let dragging = false, lastX = 0;
+  let dragging = false;
+  let lastX = 0;
+
   canvas.addEventListener("pointerdown", e => {
     dragging = true;
     lastX = e.clientX;
     canvas.setPointerCapture(e.pointerId);
   });
+
   canvas.addEventListener("pointerup", () => dragging = false);
+  canvas.addEventListener("pointercancel", () => dragging = false);
+
   canvas.addEventListener("pointermove", e => {
     if (!dragging) return;
     player.angle += (e.clientX - lastX) * .004;
@@ -550,37 +816,54 @@
     animalIndex = (animalIndex + 1) % animals.length;
     say("Играешь за: " + animals[animalIndex].name);
   };
+
   $("weatherButton").onclick = () => {
     weather = (weather + 1) % weatherNames.length;
     say("Погода: " + weatherNames[weather]);
   };
+
   $("restButton").onclick = () => {
     paused = !paused;
     $("restButton").textContent = paused ? "▶" : "⏸";
     say(paused ? "Пауза" : "Продолжаем");
   };
+
   $("lookButton").onclick = () => say("Ты оглядываешься вокруг");
+
   $("soundButton").onclick = () => {
-    $("soundButton").textContent = $("soundButton").textContent === "🔊" ? "🔇" : "🔊";
+    $("soundButton").textContent =
+      $("soundButton").textContent === "🔊" ? "🔇" : "🔊";
   };
+
   $("action").onclick = () => {
     player.xp += 10;
-    if (player.xp >= 50) { player.level++; player.xp = 0; }
+    if (player.xp >= 50) {
+      player.level++;
+      player.xp = 0;
+    }
     player.energy = Math.min(100, player.energy + 5);
     say("Ты исследуешь лес! +10 опыта");
   };
 
-  const stick = $("stick"), knob = $("knob");
+  const stick = $("stick");
+  const knob = $("knob");
   let stickPointer = null;
 
   function moveStick(e) {
     const rect = stick.getBoundingClientRect();
     const cx = rect.left + rect.width / 2;
     const cy = rect.top + rect.height / 2;
-    let dx = e.clientX - cx, dy = e.clientY - cy;
+
+    let dx = e.clientX - cx;
+    let dy = e.clientY - cy;
     const max = rect.width * .32;
     const distance = Math.hypot(dx, dy);
-    if (distance > max) { dx *= max / distance; dy *= max / distance; }
+
+    if (distance > max) {
+      dx *= max / distance;
+      dy *= max / distance;
+    }
+
     knob.style.transform = `translate(${dx}px, ${dy}px)`;
     touchMove = { x: dx / max, y: dy / max };
   }
@@ -590,6 +873,7 @@
     stick.setPointerCapture(e.pointerId);
     moveStick(e);
   });
+
   stick.addEventListener("pointermove", e => {
     if (e.pointerId === stickPointer) moveStick(e);
   });
@@ -608,3 +892,5 @@
   requestAnimationFrame(frame);
 })();
 </script>
+</body>
+</html>
