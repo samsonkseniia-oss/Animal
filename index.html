@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>3D-симулятор животных</title>
+  <title>Симулятор животных</title>
   <style>
     * { box-sizing: border-box; }
     body {
@@ -13,19 +13,18 @@
       color: #203328;
       background: #dceddf;
     }
-    #scene { position: fixed; inset: 0; }
+    canvas { display: block; width: 100vw; height: 100vh; }
     #panel {
       position: fixed;
       z-index: 2;
       top: 16px;
       left: 16px;
-      width: min(330px, calc(100vw - 32px));
+      width: min(320px, calc(100vw - 32px));
       padding: 16px;
       border: 1px solid #ffffffb8;
       border-radius: 16px;
       background: #fffffff0;
       box-shadow: 0 8px 28px #17392224;
-      backdrop-filter: blur(8px);
     }
     h1 { margin: 0 0 5px; font-size: 20px; }
     p { margin: 0 0 12px; color: #52675a; font-size: 13px; }
@@ -58,335 +57,332 @@
       background: #ffffffe8;
       font-size: 12px;
     }
-    @media (max-width: 500px) {
-      #panel { top: 8px; left: 8px; width: min(300px, calc(100vw - 16px)); }
-      #help { right: 8px; bottom: 8px; }
-    }
   </style>
 </head>
 <body>
-  <div id="scene"></div>
+  <canvas id="world"></canvas>
 
   <section id="panel">
-    <h1>🌿 3D-симулятор животных</h1>
-    <p>Покрути сцену мышью и ухаживай за животными.</p>
+    <h1>🌿 Симулятор животных</h1>
+    <p>Покорми животных и наблюдай за ними.</p>
     <label for="animalSelect">Выбрать животное</label>
     <select id="animalSelect"></select>
-    <button id="feedButton">🥕 Покормить выбранное животное</button>
+    <button id="feedButton">🥕 Покормить животное</button>
     <button id="weatherButton">🌦️ Сменить погоду</button>
-    <div id="status">Загружается 3D-сцена…</div>
+    <div id="status">Мир готов!</div>
   </section>
 
-  <div id="help">Мышь: вращение · колесо: масштаб · правая кнопка: перемещение</div>
+  <div id="help">Перетаскивай мышью — вращай мир · колесо — масштаб</div>
 
-  <script type="module">
-    import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js";
-    import { OrbitControls } from "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/controls/OrbitControls.js";
+  <script>
+    (() => {
+      const canvas = document.querySelector("#world");
+      const ctx = canvas.getContext("2d");
+      const select = document.querySelector("#animalSelect");
+      const status = document.querySelector("#status");
 
-    const mount = document.querySelector("#scene");
-    const status = document.querySelector("#status");
-    const select = document.querySelector("#animalSelect");
+      const kinds = [
+        { name: "Лиса", color: "#c96d32", belly: "#f0d2a7", size: 1, ears: "point", tail: "bushy" },
+        { name: "Волк", color: "#777b7b", belly: "#c4c1b6", size: 1.15, ears: "point", tail: "long" },
+        { name: "Кролик", color: "#d8c6df", belly: "#f4eaf3", size: 0.78, ears: "long", tail: "round" },
+        { name: "Медведь", color: "#76503b", belly: "#b8916f", size: 1.35, ears: "round", tail: "round" },
+        { name: "Кот", color: "#d49b5c", belly: "#f2dfbd", size: 0.78, ears: "point", tail: "long" },
+        { name: "Собака", color: "#d9a06d", belly: "#f0d8bd", size: 0.95, ears: "floppy", tail: "long" }
+      ];
 
-    const scene = new THREE.Scene();
-    scene.background = new THREE.Color("#bfe5f4");
-    scene.fog = new THREE.Fog("#bfe5f4", 18, 42);
+      const animals = kinds.map((kind, i) => ({
+        ...kind,
+        x: (i - 2.5) * 2.1,
+        z: (i % 2) * 1.3,
+        hunger: 22 + i * 8,
+        energy: 88 - i * 5,
+        phase: i * 1.7
+      }));
 
-    const camera = new THREE.PerspectiveCamera(45, innerWidth / innerHeight, 0.1, 100);
-    camera.position.set(8, 8, 13);
-
-    const renderer = new THREE.WebGLRenderer({ antialias: true });
-    renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-    renderer.setSize(innerWidth, innerHeight);
-    renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-    renderer.outputColorSpace = THREE.SRGBColorSpace;
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.15;
-    mount.append(renderer.domElement);
-
-    const controls = new OrbitControls(camera, renderer.domElement);
-    controls.target.set(0, 1, 0);
-    controls.enableDamping = true;
-    controls.maxPolarAngle = Math.PI * 0.49;
-    controls.minDistance = 5;
-    controls.maxDistance = 24;
-
-    scene.add(new THREE.HemisphereLight("#eaf8ff", "#58734b", 2));
-
-    const sun = new THREE.DirectionalLight("#fff1d2", 3);
-    sun.position.set(-5, 11, 7);
-    sun.castShadow = true;
-    sun.shadow.mapSize.set(2048, 2048);
-    sun.shadow.camera.left = -15;
-    sun.shadow.camera.right = 15;
-    sun.shadow.camera.top = 15;
-    sun.shadow.camera.bottom = -15;
-    scene.add(sun);
-
-    const ground = new THREE.Mesh(
-      new THREE.PlaneGeometry(45, 45),
-      new THREE.MeshStandardMaterial({ color: "#9bc978", roughness: 1 })
-    );
-    ground.rotation.x = -Math.PI / 2;
-    ground.receiveShadow = true;
-    scene.add(ground);
-
-    // Небольшие камни и трава для оформления сцены.
-    const decor = new THREE.Group();
-    scene.add(decor);
-    for (let i = 0; i < 80; i++) {
-      const x = (Math.random() - 0.5) * 28;
-      const z = (Math.random() - 0.5) * 22;
-      if (Math.abs(x) < 6 && Math.abs(z) < 4) continue;
-
-      const blade = new THREE.Mesh(
-        new THREE.ConeGeometry(0.06, 0.35 + Math.random() * 0.3, 5),
-        new THREE.MeshStandardMaterial({
-          color: Math.random() > 0.5 ? "#4e8d42" : "#6eaa50",
-          roughness: 1
-        })
-      );
-      blade.position.set(x, 0.18, z);
-      blade.rotation.z = (Math.random() - 0.5) * 0.35;
-      blade.castShadow = true;
-      decor.add(blade);
-    }
-
-    const animalTypes = [
-      { name: "Лиса", color: "#c96d32", belly: "#f0d2a7", size: 0.85, tail: true, ears: "point" },
-      { name: "Волк", color: "#777b7b", belly: "#c4c1b6", size: 1.05, tail: true, ears: "point" },
-      { name: "Кролик", color: "#d8c6df", belly: "#f4eaf3", size: 0.68, tail: false, ears: "rabbit" },
-      { name: "Медведь", color: "#76503b", belly: "#b8916f", size: 1.3, tail: false, ears: "round" },
-      { name: "Кот", color: "#d49b5c", belly: "#f2dfbd", size: 0.68, tail: true, ears: "point" },
-      { name: "Собака", color: "#d9a06d", belly: "#f0d8bd", size: 0.88, tail: true, ears: "floppy" }
-    ];
-
-    const animals = [];
-
-    function material(color, roughness = 0.92) {
-      return new THREE.MeshStandardMaterial({ color, roughness });
-    }
-
-    function ellipsoid(parent, x, y, z, sx, sy, sz, mat, segments = 20) {
-      const mesh = new THREE.Mesh(
-        new THREE.SphereGeometry(1, segments, Math.max(12, Math.floor(segments * 0.75))),
-        mat
-      );
-      mesh.position.set(x, y, z);
-      mesh.scale.set(sx, sy, sz);
-      mesh.castShadow = true;
-      mesh.receiveShadow = true;
-      parent.add(mesh);
-      return mesh;
-    }
-
-    // Короткие тонкие линии создают видимый слой шерсти на теле.
-    function addFur(parent, body, color, count, length, seed) {
-      let state = seed + 1;
-      const random = () => {
-        state = (state * 1664525 + 1013904223) >>> 0;
-        return state / 4294967296;
-      };
-
-      const positions = [];
-      const colors = [];
-      const base = new THREE.Color(color);
-
-      for (let i = 0; i < count; i++) {
-        const u = random() * Math.PI * 2;
-        const v = Math.acos(2 * random() - 1);
-        const nx = Math.sin(v) * Math.cos(u);
-        const ny = Math.cos(v);
-        const nz = Math.sin(v) * Math.sin(u);
-
-        // Пропускаем нижнюю часть туловища, чтобы шерсть не торчала в землю.
-        if (ny < -0.62) continue;
-
-        const start = new THREE.Vector3(nx * body.sx, ny * body.sy, nz * body.sz);
-        const direction = new THREE.Vector3(nx * 0.45, 0.25 + ny * 0.55, nz * 0.45)
-          .normalize();
-        const end = start.clone().addScaledVector(direction, length * (0.65 + random() * 0.7));
-
-        positions.push(start.x, start.y, start.z, end.x, end.y, end.z);
-
-        const shade = 0.78 + random() * 0.35;
-        const strandColor = base.clone().multiplyScalar(shade);
-        colors.push(
-          strandColor.r, strandColor.g, strandColor.b,
-          strandColor.r, strandColor.g, strandColor.b
-        );
-      }
-
-      const geometry = new THREE.BufferGeometry();
-      geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
-      geometry.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
-
-      const strands = new THREE.LineSegments(
-        geometry,
-        new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.8 })
-      );
-      strands.position.copy(body.position);
-      strands.scale.copy(body.scale);
-      parent.add(strands);
-    }
-
-    function makeAnimal(type, index) {
-      const group = new THREE.Group();
-      const scale = type.size;
-      group.position.set((index - 2.5) * 2.3, 0, index % 2 ? -0.4 : 0.8);
-      scene.add(group);
-
-      const coat = material(type.color);
-      const underside = material(type.belly);
-      const dark = material("#342a25");
-      const pink = material("#d98e91");
-      const eyeMat = new THREE.MeshStandardMaterial({ color: "#171615", roughness: 0.25 });
-
-      const body = ellipsoid(group, 0, 0.92 * scale, 0, 0.72 * scale, 0.48 * scale, 0.42 * scale, coat, 28);
-      ellipsoid(group, 0.42 * scale, 0.77 * scale, 0, 0.43 * scale, 0.22 * scale, 0.35 * scale, underside, 20);
-
-      const head = new THREE.Group();
-      head.position.set(0.53 * scale, 1.28 * scale, 0);
-      group.add(head);
-      ellipsoid(head, 0, 0, 0, 0.38 * scale, 0.34 * scale, 0.34 * scale, coat, 24);
-
-      // Мордочка, нос и глаза.
-      ellipsoid(head, 0.29 * scale, -0.09 * scale, 0, 0.22 * scale, 0.16 * scale, 0.20 * scale, underside, 18);
-      ellipsoid(head, 0.47 * scale, -0.03 * scale, 0, 0.07 * scale, 0.055 * scale, 0.075 * scale, dark, 12);
-      ellipsoid(head, 0.17 * scale, 0.08 * scale, 0.265 * scale, 0.047 * scale, 0.06 * scale, 0.035 * scale, eyeMat, 12);
-      ellipsoid(head, 0.17 * scale, 0.08 * scale, -0.265 * scale, 0.047 * scale, 0.06 * scale, 0.035 * scale, eyeMat, 12);
-
-      if (type.ears === "point") {
-        for (const side of [-1, 1]) {
-          const ear = ellipsoid(head, -0.08 * scale, 0.32 * scale, side * 0.2 * scale,
-            0.13 * scale, 0.25 * scale, 0.11 * scale, coat, 14);
-          ear.rotation.z = -0.2;
-          const inner = ellipsoid(head, -0.07 * scale, 0.34 * scale, side * 0.225 * scale,
-            0.07 * scale, 0.15 * scale, 0.025 * scale, pink, 12);
-          inner.rotation.z = -0.2;
-        }
-      } else if (type.ears === "rabbit") {
-        for (const side of [-1, 1]) {
-          const ear = ellipsoid(head, -0.08 * scale, 0.48 * scale, side * 0.15 * scale,
-            0.105 * scale, 0.43 * scale, 0.09 * scale, coat, 16);
-          ear.rotation.z = side * -0.12;
-          const inner = ellipsoid(head, -0.07 * scale, 0.49 * scale, side * 0.19 * scale,
-            0.055 * scale, 0.32 * scale, 0.025 * scale, pink, 12);
-          inner.rotation.z = side * -0.12;
-        }
-      } else if (type.ears === "round") {
-        for (const side of [-1, 1]) {
-          ellipsoid(head, -0.14 * scale, 0.27 * scale, side * 0.25 * scale,
-            0.15 * scale, 0.15 * scale, 0.13 * scale, coat, 14);
-        }
-      } else {
-        for (const side of [-1, 1]) {
-          const ear = ellipsoid(head, -0.1 * scale, 0.17 * scale, side * 0.25 * scale,
-            0.12 * scale, 0.22 * scale, 0.12 * scale, coat, 14);
-          ear.rotation.z = -0.45;
-        }
-      }
-
-      // Четыре лапы с небольшим разносом по глубине.
-      for (const x of [-0.42, 0.43]) {
-        for (const z of [-0.25, 0.25]) {
-          const leg = ellipsoid(group, x * scale, 0.42 * scale, z * scale,
-            0.15 * scale, 0.38 * scale, 0.14 * scale, coat, 14);
-          leg.rotation.z = x < 0 ? -0.08 : 0.08;
-          ellipsoid(group, (x + 0.05) * scale, 0.14 * scale, z * scale,
-            0.2 * scale, 0.11 * scale, 0.16 * scale, dark, 14);
-        }
-      }
-
-      if (type.tail) {
-        const tail = ellipsoid(group, -0.67 * scale, 0.91 * scale, 0,
-          0.35 * scale, 0.18 * scale, 0.18 * scale, coat, 18);
-        tail.rotation.z = -0.5;
-        if (type.name === "Лиса") {
-          ellipsoid(group, -0.9 * scale, 0.77 * scale, 0,
-            0.18 * scale, 0.16 * scale, 0.17 * scale, underside, 14);
-        }
-      } else {
-        ellipsoid(group, -0.71 * scale, 0.88 * scale, 0,
-          0.13 * scale, 0.13 * scale, 0.13 * scale, underside, 14);
-      }
-
-      addFur(group, body, type.color, Math.round(1100 * scale), 0.10 * scale, index * 73);
-
-      // Контактная тень под животным.
-      const shadow = new THREE.Mesh(
-        new THREE.CircleGeometry(0.95 * scale, 32),
-        new THREE.MeshBasicMaterial({ color: "#314632", transparent: true, opacity: 0.13 })
-      );
-      shadow.rotation.x = -Math.PI / 2;
-      shadow.position.y = 0.015;
-      shadow.scale.set(1.3, 0.8, 1);
-      group.add(shadow);
-
-      return { type, group, hunger: 25 + index * 8, energy: 82 - index * 4, phase: index * 1.7 };
-    }
-
-    animalTypes.forEach((type, index) => {
-      const option = document.createElement("option");
-      option.value = index;
-      option.textContent = type.name;
-      select.append(option);
-      animals.push(makeAnimal(type, index));
-    });
-
-    document.querySelector("#feedButton").addEventListener("click", () => {
-      const animal = animals[Number(select.value)];
-      animal.hunger = Math.max(0, animal.hunger - 25);
-      animal.energy = Math.min(100, animal.energy + 8);
-      status.textContent = `${animal.type.name} поела. Голод: ${animal.hunger}%.`;
-    });
-
-    const weather = [
-      { name: "солнечно", color: "#bfe5f4", ground: "#9bc978" },
-      { name: "пасмурно", color: "#b9c9d0", ground: "#91b575" },
-      { name: "вечер", color: "#f0c5a5", ground: "#91b575" }
-    ];
-    let weatherIndex = 0;
-
-    document.querySelector("#weatherButton").addEventListener("click", () => {
-      weatherIndex = (weatherIndex + 1) % weather.length;
-      const next = weather[weatherIndex];
-      scene.background.set(next.color);
-      scene.fog.color.set(next.color);
-      ground.material.color.set(next.ground);
-      status.textContent = `Погода изменилась: ${next.name}.`;
-    });
-
-    let lastTime = 0;
-    function animate(time) {
-      requestAnimationFrame(animate);
-      const seconds = time * 0.001;
-      const delta = Math.min(seconds - lastTime, 0.05);
-      lastTime = seconds;
-
-      animals.forEach((animal) => {
-        animal.phase += delta;
-        animal.group.position.y = 0.035 + Math.sin(animal.phase * 2) * 0.025;
-        animal.group.rotation.y = Math.sin(animal.phase * 0.7) * 0.08;
-
-        // Животные иногда поворачивают голову и естественно двигаются на месте.
-        const head = animal.group.children.find(child => child.type === "Group");
-        if (head) head.rotation.y = Math.sin(animal.phase * 1.3) * 0.12;
+      kinds.forEach((kind, i) => {
+        const option = document.createElement("option");
+        option.value = i;
+        option.textContent = kind.name;
+        select.append(option);
       });
 
-      controls.update();
-      renderer.render(scene, camera);
-    }
+      let width = 0, height = 0, dpr = 1;
+      let yaw = 0.4, zoom = 1, dragging = false, previousX = 0;
+      let weatherIndex = 0;
 
-    requestAnimationFrame(animate);
-    status.textContent = "3D-мир готов. Выбери животное и покорми его.";
+      const weathers = [
+        { name: "солнечно", skyTop: "#69b9e8", skyBottom: "#d7f0ff", sun: true },
+        { name: "пасмурно", skyTop: "#91aab8", skyBottom: "#d1dce0", sun: false },
+        { name: "вечер", skyTop: "#db9879", skyBottom: "#f3d0a4", sun: true }
+      ];
 
-    addEventListener("resize", () => {
-      camera.aspect = innerWidth / innerHeight;
-      camera.updateProjectionMatrix();
-      renderer.setSize(innerWidth, innerHeight);
-      renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-    });
+      function resize() {
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        width = window.innerWidth;
+        height = window.innerHeight;
+        canvas.width = width * dpr;
+        canvas.height = height * dpr;
+        canvas.style.width = width + "px";
+        canvas.style.height = height + "px";
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      function project(x, y, z) {
+        const c = Math.cos(yaw), s = Math.sin(yaw);
+        const rx = x * c - z * s;
+        const rz = x * s + z * c;
+        const scale = Math.min(width, height) * 0.075 * zoom;
+        const horizon = height * 0.52;
+        const depth = 1 + rz * 0.035;
+        return {
+          x: width * 0.55 + rx * scale,
+          y: horizon + rz * scale * 0.22 - y * scale * depth,
+          size: scale * depth
+        };
+      }
+
+      function ellipse(x, y, rx, ry, color, stroke = null) {
+        ctx.beginPath();
+        ctx.ellipse(x, y, Math.max(1, rx), Math.max(1, ry), 0, 0, Math.PI * 2);
+        ctx.fillStyle = color;
+        ctx.fill();
+        if (stroke) {
+          ctx.strokeStyle = stroke;
+          ctx.lineWidth = 1;
+          ctx.stroke();
+        }
+      }
+
+      function drawSky() {
+        const weather = weathers[weatherIndex];
+        const gradient = ctx.createLinearGradient(0, 0, 0, height * 0.62);
+        gradient.addColorStop(0, weather.skyTop);
+        gradient.addColorStop(1, weather.skyBottom);
+        ctx.fillStyle = gradient;
+        ctx.fillRect(0, 0, width, height);
+
+        if (weather.sun) {
+          const sunX = width * 0.82, sunY = height * 0.17;
+          const glow = ctx.createRadialGradient(sunX, sunY, 2, sunX, sunY, 70);
+          glow.addColorStop(0, "#fff8c9");
+          glow.addColorStop(1, "#fff8c900");
+          ctx.fillStyle = glow;
+          ctx.fillRect(sunX - 70, sunY - 70, 140, 140);
+          ellipse(sunX, sunY, 24, 24, "#fff4b7");
+        }
+
+        // Простые облака.
+        ctx.fillStyle = "#ffffffa8";
+        for (const [cx, cy, r] of [[0.2, 0.16, 1], [0.55, 0.11, 0.75], [0.9, 0.28, 0.65]]) {
+          const x = width * cx, y = height * cy, k = r * Math.min(width, height) * 0.035;
+          ellipse(x, y, k * 1.5, k * 0.45, "#ffffffa8");
+          ellipse(x - k * 0.45, y - k * 0.12, k * 0.55, k * 0.5, "#ffffffa8");
+          ellipse(x + k * 0.35, y - k * 0.18, k * 0.65, k * 0.55, "#ffffffa8");
+        }
+
+        // Дальние холмы.
+        ctx.fillStyle = "#91bd83";
+        ctx.beginPath();
+        ctx.moveTo(0, height * 0.53);
+        ctx.quadraticCurveTo(width * 0.2, height * 0.4, width * 0.42, height * 0.54);
+        ctx.quadraticCurveTo(width * 0.72, height * 0.39, width, height * 0.53);
+        ctx.lineTo(width, height);
+        ctx.lineTo(0, height);
+        ctx.fill();
+      }
+
+      function drawGround() {
+        const gradient = ctx.createLinearGradient(0, height * 0.52, 0, height);
+        gradient.addColorStop(0, "#91c66f");
+        gradient.addColorStop(1, "#5e9f4f");
+        ctx.fillStyle = gradient;
+        ctx.fillRect(0, height * 0.52, width, height * 0.48);
+
+        // Перспективные полосы травы.
+        for (let i = 0; i < 520; i++) {
+          const x = Math.random() * width;
+          const y = height * 0.53 + Math.random() * height * 0.47;
+          const len = 3 + Math.random() * 8;
+          ctx.strokeStyle = Math.random() > 0.5 ? "#d4ef9a88" : "#316e3d66";
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(x, y);
+          ctx.lineTo(x + (Math.random() - 0.5) * 4, y - len);
+          ctx.stroke();
+        }
+
+        // Цветы и кустики.
+        for (let i = 0; i < 28; i++) {
+          const x = (i / 28) * width + Math.sin(i * 9) * 20;
+          const y = height * (0.65 + ((i * 17) % 29) / 100);
+          ctx.fillStyle = i % 3 === 0 ? "#fff3c9" : (i % 3 === 1 ? "#f2a9ce" : "#f4dd69");
+          ellipse(x, y, 3, 3, ctx.fillStyle);
+          ellipse(x + 4, y + 2, 3, 3, ctx.fillStyle);
+          ellipse(x - 4, y + 2, 3, 3, ctx.fillStyle);
+          ellipse(x, y + 5, 2, 2, "#f7e8a4");
+        }
+      }
+
+      function drawFur(x, y, rx, ry, color, seed) {
+        let n = seed >>> 0;
+        const random = () => {
+          n = (n * 1664525 + 1013904223) >>> 0;
+          return n / 4294967296;
+        };
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
+        ctx.clip();
+
+        for (let i = 0; i < 160; i++) {
+          const px = x + (random() * 2 - 1) * rx;
+          const py = y + (random() * 2 - 1) * ry;
+          const dx = (px - x) / rx, dy = (py - y) / ry;
+          if (dx * dx + dy * dy > 1) continue;
+
+          ctx.strokeStyle = color;
+          ctx.globalAlpha = 0.16 + random() * 0.25;
+          ctx.lineWidth = 0.7 + random() * 0.7;
+          ctx.beginPath();
+          ctx.moveTo(px, py);
+          ctx.lineTo(px + (random() - 0.5) * 3, py - 2 - random() * 4);
+          ctx.stroke();
+        }
+        ctx.restore();
+        ctx.globalAlpha = 1;
+      }
+
+      function drawAnimal(animal, index, time) {
+        animal.phase += 0.012;
+        const p = project(animal.x, 0, animal.z);
+        const s = p.size * animal.size;
+        const bob = Math.sin(time * 0.002 + animal.phase) * s * 0.025;
+        const x = p.x, groundY = p.y;
+        const bodyY = groundY - s * 0.44 + bob;
+        const bodyRx = s * 0.39, bodyRy = s * 0.25;
+
+        // Тень под животным.
+        ellipse(x, groundY + 2, s * 0.48, s * 0.11, "#26422533");
+
+        // Лапы.
+        for (const dx of [-0.23, 0.2]) {
+          ellipse(x + s * dx, groundY - s * 0.1 + bob, s * 0.09, s * 0.18, animal.color);
+          ellipse(x + s * dx, groundY - s * 0.02 + bob, s * 0.1, s * 0.045, "#574237");
+        }
+
+        // Хвост позади туловища.
+        if (animal.tail === "bushy") {
+          ellipse(x - s * 0.4, bodyY + s * 0.07, s * 0.24, s * 0.13, animal.color);
+          ellipse(x - s * 0.55, bodyY + s * 0.09, s * 0.11, s * 0.09, animal.belly);
+        } else if (animal.tail === "long") {
+          ctx.strokeStyle = animal.color;
+          ctx.lineWidth = s * 0.09;
+          ctx.lineCap = "round";
+          ctx.beginPath();
+          ctx.moveTo(x - s * 0.31, bodyY + s * 0.02);
+          ctx.quadraticCurveTo(x - s * 0.57, bodyY - s * 0.12, x - s * 0.55, bodyY - s * 0.26);
+          ctx.stroke();
+        } else {
+          ellipse(x - s * 0.35, bodyY + s * 0.01, s * 0.1, s * 0.1, animal.belly);
+        }
+
+        // Туловище и его светлая нижняя часть.
+        ellipse(x, bodyY, bodyRx, bodyRy, animal.color);
+        ellipse(x + s * 0.12, bodyY + s * 0.1, bodyRx * 0.55, bodyRy * 0.45, animal.belly);
+        drawFur(x, bodyY, bodyRx, bodyRy, animal.belly, index * 159 + 27);
+
+        // Голова.
+        const hx = x + s * 0.31, hy = bodyY - s * 0.17;
+        ellipse(hx, hy, s * 0.22, s * 0.2, animal.color);
+
+        if (animal.ears === "point") {
+          for (const side of [-1, 1]) {
+            ctx.fillStyle = animal.color;
+            ctx.beginPath();
+            ctx.moveTo(hx + side * s * 0.12, hy - s * 0.09);
+            ctx.lineTo(hx + side * s * 0.16, hy - s * 0.35);
+            ctx.lineTo(hx + side * s * 0.26, hy - s * 0.08);
+            ctx.closePath();
+            ctx.fill();
+            ctx.fillStyle = "#e49a9c";
+            ctx.beginPath();
+            ctx.moveTo(hx + side * s * 0.15, hy - s * 0.13);
+            ctx.lineTo(hx + side * s * 0.17, hy - s * 0.27);
+            ctx.lineTo(hx + side * s * 0.22, hy - s * 0.12);
+            ctx.closePath();
+            ctx.fill();
+          }
+        } else if (animal.ears === "long") {
+          ctx.fillStyle = animal.color;
+          ctx.beginPath();
+          ctx.ellipse(hx - s * 0.1, hy - s * 0.28, s * 0.08, s * 0.25, -0.12, 0, Math.PI * 2);
+          ctx.ellipse(hx + s * 0.09, hy - s * 0.28, s * 0.08, s * 0.25, 0.12, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = "#e7a5aa";
+          ctx.beginPath();
+          ctx.ellipse(hx - s * 0.1, hy - s * 0.28, s * 0.035, s * 0.17, -0.12, 0, Math.PI * 2);
+          ctx.ellipse(hx + s * 0.09, hy - s * 0.28, s * 0.035, s * 0.17, 0.12, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          ellipse(hx - s * 0.12, hy - s * 0.16, s * 0.09, s * 0.09, animal.color);
+          ellipse(hx + s * 0.12, hy - s * 0.16, s * 0.09, s * 0.09, animal.color);
+        }
+
+        // Мордочка, нос и глаза.
+        ellipse(hx + s * 0.16, hy + s * 0.04, s * 0.13, s * 0.09, animal.belly);
+        ellipse(hx + s * 0.25, hy + s * 0.015, s * 0.035, s * 0.028, "#33251f");
+        ellipse(hx + s * 0.055, hy - s * 0.015, s * 0.025, s * 0.032, "#1c1917");
+        ellipse(hx + s * 0.13, hy - s * 0.015, s * 0.025, s * 0.032, "#1c1917");
+
+        // Видимая короткая шерсть на теле.
+        drawFur(x, bodyY, bodyRx * 0.98, bodyRy * 0.96, "#fff4df", index * 313 + 5);
+
+        ctx.fillStyle = "#203328";
+        ctx.font = `600 ${Math.max(12, s * 0.16)}px system-ui`;
+        ctx.textAlign = "center";
+        ctx.fillText(animal.name, x, groundY + s * 0.2);
+      }
+
+      function render(time = 0) {
+        drawSky();
+        drawGround();
+        animals.forEach((animal, index) => drawAnimal(animal, index, time));
+        requestAnimationFrame(render);
+      }
+
+      document.querySelector("#feedButton").addEventListener("click", () => {
+        const animal = animals[Number(select.value)];
+        animal.hunger = Math.max(0, animal.hunger - 25);
+        animal.energy = Math.min(100, animal.energy + 8);
+        status.textContent = `${animal.name} поела! Голод: ${animal.hunger}%.`;
+      });
+
+      document.querySelector("#weatherButton").addEventListener("click", () => {
+        weatherIndex = (weatherIndex + 1) % weathers.length;
+        status.textContent = `Погода: ${weathers[weatherIndex].name}.`;
+      });
+
+      canvas.addEventListener("pointerdown", event => {
+        dragging = true;
+        previousX = event.clientX;
+        canvas.setPointerCapture(event.pointerId);
+      });
+      canvas.addEventListener("pointerup", () => dragging = false);
+      canvas.addEventListener("pointermove", event => {
+        if (!dragging) return;
+        yaw += (event.clientX - previousX) * 0.006;
+        previousX = event.clientX;
+      });
+      canvas.addEventListener("wheel", event => {
+        zoom = Math.max(0.65, Math.min(1.7, zoom - event.deltaY * 0.001));
+      }, { passive: true });
+
+      window.addEventListener("resize", resize);
+      resize();
+      status.textContent = "Мир готов! Выбери животное и покорми его.";
+      requestAnimationFrame(render);
+    })();
   </script>
 </body>
 </html>
